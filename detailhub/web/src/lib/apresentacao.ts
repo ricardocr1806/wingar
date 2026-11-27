@@ -21,6 +21,7 @@ export async function servirApresentacao(req: NextRequest, slug: string) {
   const pode = new Set(((perms ?? []) as { modulo: string; acao: string }[]).map((p) => `${p.modulo}:${p.acao}`));
   const acesso = {
     modulos: ['comercial', 'operacional', 'financeiro'].filter((k) => pode.has(`${k}:ver`)),
+    editar: ['comercial', 'operacional', 'financeiro'].filter((k) => pode.has(`${k}:editar`)),
     admin: pode.has('equipe:editar'),
     nome: String(user.user_metadata?.full_name || user.email || ''),
     cargo: dono ? 'Administrador total' : String((m?.cargos as unknown as { nome?: string } | null)?.nome ?? ''),

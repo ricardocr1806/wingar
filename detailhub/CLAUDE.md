@@ -28,3 +28,5 @@ Toda mudança pedida é publicada mantendo intacto tudo o que os clientes já la
 ## Publicar
 `cd web && npm run deploy` (Cloudflare Workers). Migrações: API do Supabase (`/database/migrations`).
 Dados de clientes (planilhas, histórico, `private/`, `src/generated/`) nunca vão para o GitHub.
+Se a máquina for reiniciada e `web/private/wingard.html` sumir, a cópia fica no R2 (bucket `detailhub-backups`,
+chave `fonte/wingard.html`): baixe pela API do Cloudflare antes de gerar. Ao mudar esse arquivo, suba a cópia de novo.

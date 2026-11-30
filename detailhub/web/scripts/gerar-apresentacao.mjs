@@ -83,12 +83,12 @@ function renderNav(){`],
     $('#who').innerHTML = \`<span class="av solid">\${ini(A.nome)}</span><div><b>\${esc(A.nome)}</b><span>\${esc(A.cargo)}</span></div>\`; }
   else if (window.DH_VITRINE) { const V = window.DH_VITRINE; $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\`; $('#who').innerHTML = \`<span class="av solid">\${ini(V.nome)}</span><div><b>\${esc(V.nome)}</b><span>\${esc(V.cargo)}</span></div>\`; }`],
 ];
-function adaptar(html, extras = []) {
+function adaptar(html, extras = [], scriptsExtras = []) {
   for (const [de, para, todos] of [...TROCAS, ...extras]) {
     if (!html.includes(de)) { console.warn('Aviso: trecho não encontrado na apresentação:', de.slice(0, 60)); continue; }
     html = todos ? html.split(de).join(para) : html.replace(de, para);
   }
-  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js'].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
+  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
   return html + `\n<script>\n${extra}\n</script>\n`;
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.html')) {
@@ -130,7 +130,8 @@ if (existsSync(dir + 'wingard.html')) {
     ["Carros ${fmt(x.sv)} · Bobinas ${fmt(x.bb)} · Home ${fmt(x.hm||0)}", "Carros ${fmt(x.sv)} · Home ${fmt(x.hm||0)}"],
     ["'Receita bruta (carros + bobinas + home)'", "'Receita bruta (carros + home)'"],
   ];
-  let h = adaptar(base, PADRAO);
+  // dados fictícios só no link de apresentação (sem login) das empresas novas
+  let h = adaptar(base, PADRAO, ['demo-na-apresentacao.js']);
   h = h.split('https://wingard.detailhub.com.br/').join('https://__DH_SLUG__.detailhub.com.br/')
        .split('wingard_modelos_pagar').join('dh_modelos_pagar')
        .split('Wingard').join('__DH_EMPRESA__').split('WINGARD').join('__DH_EMPRESA_M__');

@@ -49,7 +49,7 @@ export async function criarAcessoPeloConvite(_: EstadoCriar, f: FormData): Promi
   const voltar = `/convite/${token}?auto=1`;
   const { data, error } = await sb.auth.signUp({
     email, password: senha,
-    options: { data: { full_name: nome }, emailRedirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent(voltar)}` },
+    options: { data: { full_name: nome, convite: token }, emailRedirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent(voltar)}` },
   });
   if (error) return { erro: mensagemErro(error) };
   if (data.user && !data.user.identities?.length) return { erro: 'Esse e-mail já tem conta no DetailHub. Use "Já tenho conta" logo abaixo.' };

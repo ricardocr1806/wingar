@@ -15,7 +15,19 @@ export default async function Empresas() {
     sb.from('empresas').select('id, nome, slug, ativa').order('nome'),
   ]);
   if (dono) redirect('/plataforma');
-  const lista = (empresas ?? []).filter((e) => dono || e.ativa);
+  let lista = (empresas ?? []).filter((e) => dono || e.ativa);
+  // Conta criada por um link de cadastro: o convite fica guardado na conta. Se a confirmação do e-mail foi aberta
+  // em outro aparelho e a conta ainda não está na empresa, entra agora, no primeiro acesso.
+  let avisoConvite = '';
+  const convite = String(user.user_metadata?.convite ?? '');
+  if (!lista.length && convite) {
+    const { data: empresaId, error } = await sb.rpc('aceitar_convite', { p_token: convite });
+    await sb.auth.updateUser({ data: { convite: null } }).catch(() => null);
+    if (!error && empresaId) {
+      const { data: emp } = await sb.from('empresas').select('id, nome, slug, ativa').eq('id', empresaId).maybeSingle();
+      if (emp) lista = [emp];
+    } else if (error) avisoConvite = 'O link de cadastro que você usou não está mais valendo. Peça um novo para quem te enviou.';
+  }
   if (!dono && lista.length === 1) redirect(inicioDaEmpresa(lista[0].slug, temSistema(lista[0].slug)));
 
   return (
@@ -37,7 +49,7 @@ export default async function Empresas() {
           ))}
         </div>
       ) : !dono && (
-        <div className="vazio">Sua conta ({user.email}) ainda não foi adicionada a nenhuma empresa. Peça para o administrador da sua empresa te adicionar em <b>Adicionar colaborador</b>, com este mesmo e-mail. Você vai receber um link por e-mail para entrar.</div>
+        <div className="vazio">{avisoConvite && <p style={{ marginTop: 0 }}><b>{avisoConvite}</b></p>}Sua conta ({user.email}) ainda não foi adicionada a nenhuma empresa. Peça para o administrador da sua empresa te adicionar em <b>Adicionar colaborador</b>, com este mesmo e-mail. Você vai receber um link por e-mail para entrar.</div>
       )}
       <form action="/sair" method="post"><button className="link">Sair da conta</button></form>
     </main>

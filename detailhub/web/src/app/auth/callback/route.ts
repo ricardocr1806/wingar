@@ -12,5 +12,6 @@ export async function GET(req: NextRequest) {
     const { error } = await sb.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, url.origin));
   }
-  return NextResponse.redirect(new URL('/entrar?erro=link', url.origin));
+  // Link aberto em outro aparelho/navegador: o e-mail já foi confirmado, então é só entrar com a senha e voltar para onde ia.
+  return NextResponse.redirect(new URL(`/entrar?erro=link&next=${encodeURIComponent(next)}`, url.origin));
 }

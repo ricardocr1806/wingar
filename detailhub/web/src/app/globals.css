@@ -101,6 +101,8 @@ table.lista{width:100%;border-collapse:collapse;font-size:14px}
 .lista td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}
 .copiar{display:flex;gap:8px}
 .copiar input{font-family:var(--fm);font-size:12.5px}
+.cadastro{display:inline-block;vertical-align:top}
+.cadastro .copiar input{min-width:220px}
 
 @media (max-width:820px){
   .casca{grid-template-columns:1fr}

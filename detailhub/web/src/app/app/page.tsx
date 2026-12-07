@@ -15,6 +15,9 @@ export default async function Empresas() {
     sb.from('empresas').select('id, nome, slug, ativa').order('nome'),
   ]);
   if (dono) redirect('/plataforma');
+  // Entrou só pelo link do e-mail e ainda não criou senha: cria agora, senão não consegue entrar da próxima vez
+  const { data: temSenha } = await sb.rpc('tenho_senha');
+  if (temSenha === false) redirect('/nova-senha?next=/app');
   let lista = (empresas ?? []).filter((e) => dono || e.ativa);
   // Conta criada por um link de cadastro: o convite fica guardado na conta. Se a confirmação do e-mail foi aberta
   // em outro aparelho e a conta ainda não está na empresa, entra agora, no primeiro acesso.

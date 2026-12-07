@@ -271,3 +271,17 @@ reset role; set role service_role;
 select ((b->'tabelas'->'contas_pagar') is not null and jsonb_array_length(b->'usuarios') >= 7 and (b->'tabelas') ? 'registros' and (b->'tabelas') ? 'empresas') as backup_ok from (select public.backup_completo() b) x \gset
 reset role;
 select teste.ok(:'backup_ok'::boolean, 'chave de serviço baixa a cópia com todas as tabelas e as contas de acesso');
+
+-- ============ conta com senha
+update auth.users set encrypted_password = '' where id = :'vend_a';
+update auth.users set encrypted_password = 'hash', last_sign_in_at = now() where id = :'adm_a';
+update auth.users set encrypted_password = '', last_sign_in_at = now(), raw_app_meta_data = '{"provider":"google"}' where id = :'fin_a';
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok(not public.tenho_senha(), 'quem entrou só pelo link do e-mail ainda precisa criar a senha');
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+select teste.ok(public.tenho_senha(), 'quem já criou a senha não é mandado criar de novo');
+reset role; select set_config('request.jwt.claim.sub', :'fin_a', false); set role authenticated;
+select teste.ok(public.tenho_senha(), 'quem entra pelo Google não precisa de senha');
+reset role; set role anon;
+select teste.erro('select public.tenho_senha()', 'visitante sem login não consulta');
+reset role;

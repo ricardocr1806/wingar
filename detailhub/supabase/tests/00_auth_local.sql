@@ -11,6 +11,7 @@ create table auth.users (
   email text,
   raw_user_meta_data jsonb default '{}'::jsonb,
   encrypted_password text default '',
+  raw_app_meta_data jsonb default '{"provider":"email"}'::jsonb,
   email_confirmed_at timestamptz,
   last_sign_in_at timestamptz
 );

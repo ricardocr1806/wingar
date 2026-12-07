@@ -10,15 +10,13 @@ import { temSistema } from '@/lib/pagina-empresa';
 export async function aceitar(f: FormData) {
   const token = String(f.get('token') ?? '');
   const sb = await supabaseServer();
-  const { data: info } = await sb.rpc('ver_convite', { p_token: token });
-  const i0 = (info as { conta_ativa: boolean; email: string | null }[] | null)?.[0];
-  const contaAtiva = !i0?.email || i0?.conta_ativa;
   const { data: empresaId, error } = await sb.rpc('aceitar_convite', { p_token: token });
   if (error) redirect(`/convite/${encodeURIComponent(token)}?erro=${encodeURIComponent(mensagemErro(error))}`);
   const { data: emp } = await sb.from('empresas').select('slug').eq('id', empresaId).maybeSingle();
   const destino = emp ? inicioDaEmpresa(emp.slug, temSistema(emp.slug)) : '/app';
-  // Primeira vez no sistema: cria a senha antes de continuar
-  redirect(contaAtiva ? destino : `/nova-senha?next=${encodeURIComponent(destino)}`);
+  // Ainda sem senha (entrou só pelo link do e-mail): cria a senha antes de continuar
+  const { data: temSenha } = await sb.rpc('tenho_senha');
+  redirect(temSenha ? destino : `/nova-senha?next=${encodeURIComponent(destino)}`);
 }
 
 export async function reenviarLink(f: FormData) {

@@ -10,6 +10,9 @@ export async function servirApresentacao(req: NextRequest, slug: string) {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.redirect(new URL(`/entrar?next=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}`, req.url));
+  // Entrou só pelo link do e-mail e ainda não tem senha: cria a senha antes (senão não consegue entrar da próxima vez)
+  const { data: temSenha } = await sb.rpc('tenho_senha');
+  if (temSenha === false) return NextResponse.redirect(new URL(`/nova-senha?next=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}`, req.url));
   const { data: emp } = await sb.from('empresas').select('id, nome').eq('slug', slug).eq('ativa', true).maybeSingle();
   if (!emp) return new NextResponse('Você não tem acesso a esta empresa.', { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 

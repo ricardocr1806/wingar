@@ -285,3 +285,22 @@ select teste.ok(public.tenho_senha(), 'quem entra pelo Google não precisa de se
 reset role; set role anon;
 select teste.erro('select public.tenho_senha()', 'visitante sem login não consulta');
 reset role;
+
+-- ============ histórico de alterações
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'atendimentos', 'H1', '{"status":"Andamento","pag":{"entrada":0,"forma":"PIX"},"fotos":[]}');
+update public.registros set dados = '{"status":"Ganho","pag":{"entrada":1000,"forma":"PIX"},"fotos":[]}' where id = 'H1';
+update public.registros set dados = '{"status":"Ganho","pag":{"entrada":1500,"forma":"PIX"},"fotos":[]}' where id = 'H1';
+select teste.ok((select count(*) from public.registros_historico where registro_id = 'H1') = 2, 'histórico grava a criação e junta as alterações seguidas da mesma pessoa');
+select teste.ok((select alteracoes -> 'pag.entrada' from public.registros_historico where registro_id = 'H1' and acao = 'alterou') = '{"de":0,"para":1500}', 'guarda o valor de antes e o de depois de cada campo');
+select teste.ok((select alteracoes -> 'status' ->> 'para' from public.registros_historico where registro_id = 'H1' and acao = 'alterou') = 'Ganho', 'guarda a mudança de status');
+update public.registros set dados = jsonb_set(dados, '{fotos}', to_jsonb(array[repeat('x', 2000)])) where id = 'H1';
+select teste.ok((select alteracoes -> 'fotos' ->> 'para' from public.registros_historico where registro_id = 'H1' and acao = 'alterou') = '1 itens', 'fotos e assinaturas não são copiadas para o histórico');
+select teste.erro(format('delete from public.registros_historico where registro_id = %L', 'H1'), 'ninguém apaga o histórico');
+select teste.erro(format('update public.registros_historico set quem_nome = %L', 'outro'), 'ninguém altera o histórico');
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+update public.registros set dados = jsonb_set(dados, '{status}', '"Perdido"') where id = 'H1';
+select teste.ok((select count(*) from public.registros_historico where registro_id = 'H1') = 3, 'outra pessoa alterando gera uma linha nova');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.registros_historico) = 0, 'outra empresa não vê o histórico da Wingard');
+reset role;

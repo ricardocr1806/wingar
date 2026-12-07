@@ -8,6 +8,23 @@ const paginas = {};
 // Liga a versão de apresentação ao acesso real: quando a página recebe window.DH_ACESSO (pessoa logada),
 // mostra só as áreas liberadas para o cargo dela, troca o "Acessando como" pelo nome real e põe o atalho de Configurações.
 const TROCAS = [
+  ["const QUEM = {corte:['Lucas Pereira','Diego Martins'],", "const QUEM = {aguardando:['Rogério Lima','William Santos'], corte:['Lucas Pereira','Diego Martins'],"],
+  // Pátio (dez/2026): coluna Carros agendados, relógio já nas Entradas, checklist sem foto/assinatura não trava o Kanban
+  ["const PATIO = [['aguardando','Aguardando entrada'],", "const PATIO = [['agendado','Carros agendados'],['aguardando','Entradas'],"],
+  ["const ETAPAS_T = ['corte','lavagem','aplicacao','finalizacao'];", "const ETAPAS_T = ['aguardando','corte','lavagem','aplicacao','finalizacao'];"],
+  ["const TEMPO_IDEAL = {corte:1.5, lavagem:1.5, aplicacao:6, finalizacao:1.5};", "const TEMPO_IDEAL = {aguardando:0.5, corte:1.5, lavagem:1.5, aplicacao:6, finalizacao:1.5};"],
+  ["ETAPAS_T.forEach((e,ei)=>{ let h = hs[ei] * (.7 + rnd()*.75)", "ETAPAS_T.forEach((e,ei)=>{ let h = (e==='aguardando' ? .4 : hs[ei-1]) * (.7 + rnd()*.75)"],
+  ["r.op = {etapa:'aguardando',", "r.op = {etapa:(r.ag && r.ag.entrada && r.ag.entrada > HOJE) ? 'agendado' : 'aguardando',"],
+  ["if (a.dataset.k==='chkIn' && r.op.etapa==='aguardando') r.op.etapa = PATIO[1][0];", "if (a.dataset.k==='chkIn' && ['agendado','aguardando'].includes(r.op.etapa)) r.op.etapa = 'corte';"],
+  ["  if (etapa!=='aguardando' && !r.op.chkIn.concluido) return toast(`Faça o checklist de entrada da OS ${r.os} antes de mover o veículo.`,'bad');\n  if (etapa==='entregue' && !r.op.chkOut.concluido) return toast(`Entrega bloqueada: falta o checklist de saída da OS ${r.os}.`,'bad');\n", "  const avisoChk = (etapa!=='agendado' && etapa!=='aguardando' && !r.op.chkIn.concluido) ? ' Checklist de entrada ainda pendente (fotos e assinatura podem ser anexadas depois).' : (etapa==='entregue' && !r.op.chkOut.concluido) ? ' Checklist de saída ainda pendente.' : '';\n"],
+  ["toast((i<de ? `OS ${r.os} voltou para ${PATIO[i][1]}.` : `OS ${r.os} agora está em ${PATIO[i][1]}.`) + nota, i<de?'warn':'');", "toast((i<de ? `OS ${r.os} voltou para ${PATIO[i][1]}.` : `OS ${r.os} agora está em ${PATIO[i][1]}.`) + nota + avisoChk, i<de||avisoChk?'warn':'');"],
+  ["quem:DEPTS[S.dept].user,", "quem:(window.DH_ACESSO||{}).nome||DEPTS[S.dept].user,"],
+  ["x.op.etapa==='aguardando'?'neu'", "['agendado','aguardando'].includes(x.op.etapa)?'neu'"],
+  ["r.op.etapa==='aguardando'?'neu'", "['agendado','aguardando'].includes(r.op.etapa)?'neu'"],
+  ["${PATIO.slice(0,6).map(([k,n])=>{", "${PATIO.slice(0,7).map(([k,n])=>{"],
+  [".kanban{display:grid;grid-template-columns:repeat(6,minmax(250px,1fr));", ".kanban{display:grid;grid-template-columns:repeat(7,minmax(255px,1fr));"],
+  ["const STAGE_C = {aguardando:'var(--faint)',", "const STAGE_C = {agendado:'var(--line-2)', aguardando:'var(--faint)',"],
+  ["A entrega só é liberada depois do checklist de saída e da liberação do Financeiro.", "Carros agendados são as vendas fechadas cujo carro ainda vai chegar. O relógio de cada etapa mede o tempo da equipe. A entrega só é liberada depois da liberação do Financeiro."],
   // Ajustes pedidos pela equipe (dez/2026): entrada parcelada no cartão, Bobinas (material, motorista PPF, sem tarefa),
   // Home (superfícies, quantidade, material), unidade de cada serviço
   ["(r.linha==='bobina' ? x.linha==='bobina' : x.linha!=='bobina')", "dhLinhaOk(r,x)", true],
@@ -112,7 +129,7 @@ function adaptar(html, extras = [], scriptsExtras = []) {
     if (!html.includes(de)) { console.warn('Aviso: trecho não encontrado na apresentação:', de.slice(0, 60)); continue; }
     html = todos ? html.split(de).join(para) : html.replace(de, para);
   }
-  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
+  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'relogio-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
   return html + `\n<script>\n${extra}\n</script>\n`;
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.html')) {

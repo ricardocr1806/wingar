@@ -70,7 +70,7 @@
           gerarOS(r, 1000 + n);
           const fechada = m < 0 || rnd() < 0.3;
           if (!fechada) r.ag = { entrada: dhSomaDia(HOJE, -entre(0, 4)), saida: dhSomaDia(HOJE, entre(1, 6)) };
-          r.op.etapa = fechada ? 'entregue' : pega(['aguardando', 'corte', 'lavagem', 'aplicacao', 'aplicacao', 'finalizacao', 'pronto']);
+          r.op.etapa = fechada ? 'entregue' : pega(['agendado', 'aguardando', 'corte', 'lavagem', 'aplicacao', 'aplicacao', 'finalizacao', 'pronto']);
           r.op.tecnico = pega(TECNICOS);
           r.fin.liberado = fechada || r.op.etapa === 'pronto';
           r.fin.conf = { valores: fechada, forma: fechada };

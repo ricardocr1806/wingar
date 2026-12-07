@@ -30,3 +30,14 @@ Toda mudança pedida é publicada mantendo intacto tudo o que os clientes já la
 Dados de clientes (planilhas, histórico, `private/`, `src/generated/`) nunca vão para o GitHub.
 Se a máquina for reiniciada e `web/private/wingard.html` sumir, a cópia fica no R2 (bucket `detailhub-backups`,
 chave `fonte/wingard.html`): baixe pela API do Cloudflare antes de gerar. Ao mudar esse arquivo, suba a cópia de novo.
+
+## Backup e recuperação
+- Backup diário às 03:00 (Worker `detailhub-backup` → R2 `detailhub-backups/diario/`), 35 dias + 1 por mês.
+- Restaurar: `python3 -I scripts/restaurar-backup.py backup.json.gz > restaurar.sql` e aplicar com psql.
+  Antes, sempre `./scripts/testar-restauracao.sh backup.json.gz` (base temporária, confere tabela a tabela).
+- Listar o R2 pela API: usar `per_page=1000` (o padrão mostra só 20 arquivos).
+
+## Verificação em duas etapas (dono)
+- Com autenticador cadastrado, `eh_dono_plataforma()` só vale com sessão `aal2` (código digitado).
+- Se o Ricardo perder o celular: apagar o fator dele em `auth.mfa_factors` (user_id do dono) e ele ativa de novo
+  em Painel > Segurança. Só fazer isso com confirmação dele.

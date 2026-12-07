@@ -15,6 +15,7 @@ export default async function Empresas() {
     sb.from('empresas').select('id, nome, slug, ativa').order('nome'),
   ]);
   if (dono) redirect('/plataforma');
+  { const { data: cadastrado } = await sb.rpc('sou_dono_cadastrado'); if (cadastrado) redirect('/conta/seguranca?dono=1'); }
   // Entrou só pelo link do e-mail e ainda não criou senha: cria agora, senão não consegue entrar da próxima vez
   const { data: temSenha } = await sb.rpc('tenho_senha');
   if (temSenha === false) redirect('/nova-senha?next=/app');

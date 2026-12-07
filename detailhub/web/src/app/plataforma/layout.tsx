@@ -9,7 +9,11 @@ export default async function CascaPlataforma({ children }: { children: React.Re
   const { sb, user } = await usuarioAtual();
   if (!user) redirect('/entrar?next=/plataforma');
   const { data: dono } = await sb.rpc('eh_dono_plataforma');
-  if (!dono) notFound();
+  if (!dono) {
+    const { data: cadastrado } = await sb.rpc('sou_dono_cadastrado');
+    if (cadastrado) redirect('/conta/seguranca?dono=1');
+    notFound();
+  }
   const nome = String(user.user_metadata?.full_name ?? user.email ?? '');
   return (
     <div className="casca">

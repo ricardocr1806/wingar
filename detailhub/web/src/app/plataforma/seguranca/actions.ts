@@ -22,7 +22,7 @@ export async function confirmarCadastro(prev: EstadoCadastro, f: FormData): Prom
   const sb = await supabaseServer();
   const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: prev.fatorId, code: codigo });
   if (error) return { ...prev, erro: 'Código incorreto. Confira se escaneou o QR code certo e digite o código que está aparecendo agora.' };
-  revalidatePath('/plataforma/seguranca');
+  revalidatePath('/plataforma/seguranca'); revalidatePath('/conta/seguranca');
   return { ok: true };
 }
 
@@ -36,4 +36,23 @@ export async function desativar(): Promise<{ erro?: string; ok?: boolean }> {
   }
   revalidatePath('/plataforma/seguranca');
   return { ok: true };
+}
+
+export type EstadoDono = { erro?: string; link?: string; email?: string };
+
+/** Convite de dono reserva: só para o e-mail informado, uso único, vale 7 dias. */
+export async function convidarDono(_: EstadoDono, f: FormData): Promise<EstadoDono> {
+  const email = String(f.get('email') ?? '').trim().toLowerCase();
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc('criar_convite_dono', { p_email: email });
+  if (error || !data) return { erro: error?.message || 'Não foi possível gerar o convite.' };
+  return { link: `https://detailhub.com.br/dono/${data}`, email };
+}
+
+export async function removerDono(userId: string): Promise<{ erro?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc('remover_dono', { p_user: userId });
+  if (error) return { erro: error.message };
+  revalidatePath('/plataforma/seguranca');
+  return {};
 }

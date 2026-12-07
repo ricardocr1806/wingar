@@ -2,13 +2,13 @@
 import { useActionState, useState, useTransition } from 'react';
 import { confirmarCadastro, desativar, iniciarCadastro, type EstadoCadastro } from './actions';
 
-export function DuasEtapas({ ativa }: { ativa: boolean }) {
+export function DuasEtapas({ ativa, depois }: { ativa: boolean; depois?: { href: string; texto: string } }) {
   const [inicio, setInicio] = useState<EstadoCadastro>({});
   const [carregando, start] = useTransition();
   const [e, confirmar, conferindo] = useActionState<EstadoCadastro, FormData>((prev, f) => confirmarCadastro({ ...inicio, ...prev, fatorId: inicio.fatorId }, f), {});
   const [aviso, setAviso] = useState<string>('');
 
-  if (e.ok) return <p className="msg ok" role="status">Pronto! A verificação em duas etapas está ativa. Nos próximos logins, depois da senha, o DetailHub vai pedir o código do aplicativo.</p>;
+  if (e.ok) return (<div className="campos"><p className="msg ok" role="status" style={{ margin: 0 }}>Pronto! A verificação em duas etapas está ativa. Nos próximos logins, depois da senha, o DetailHub vai pedir o código do aplicativo.</p>{depois && <a className="btn pri" style={{ alignSelf: 'flex-start' }} href={depois.href}>{depois.texto}</a>}</div>);
   if (ativa) return (
     <div className="campos">
       <p className="msg ok" role="status" style={{ margin: 0 }}><b>Ativa.</b> Seu login pede a senha e o código do aplicativo autenticador.</p>

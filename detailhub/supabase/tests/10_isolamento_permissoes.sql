@@ -28,6 +28,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'admin@outra.test'),
   ('00000000-0000-0000-0000-0000000000ff', 'curioso@qualquer.test');
 insert into public.plataforma_admins (user_id) values ('00000000-0000-0000-0000-00000000d0d0');
+-- todo dono precisa das duas etapas: nos testes, o dono tem autenticador e a sessão já passou pelo código
+insert into auth.mfa_factors (user_id, status) values ('00000000-0000-0000-0000-00000000d0d0', 'verified');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 \set dono      '00000000-0000-0000-0000-00000000d0d0'
 \set adm_a     '00000000-0000-0000-0000-0000000000a1'
 \set fin_a     '00000000-0000-0000-0000-0000000000a2'
@@ -316,3 +319,29 @@ select teste.ok(public.eh_dono_plataforma(), 'dono que digitou o código do aute
 select teste.ok((select count(*) from public.empresas) > 0, 'com o código, o dono vê as empresas');
 reset role; select set_config('request.jwt.claims', '', false);
 delete from auth.mfa_factors;
+
+-- ============ donos da plataforma: sempre com duas etapas; dono reserva por convite
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d2', 'reserva@detailhub.com.br');
+insert into auth.mfa_factors (user_id, status) values (:'dono', 'verified');
+reset role; select set_config('request.jwt.claim.sub', :'dono', false); select set_config('request.jwt.claims', json_build_object('sub', :'dono', 'aal', 'aal2')::text, false); set role authenticated;
+select public.criar_convite_dono('reserva@detailhub.com.br') as tok_dono \gset
+select teste.ok((select count(*) from public.donos_plataforma()) = 1, 'dono vê a lista de donos');
+select teste.erro(format('select public.remover_dono(%L)', :'dono'), 'não dá para remover o último dono');
+reset role; select set_config('request.jwt.claim.sub', :'curioso', false); select set_config('request.jwt.claims', json_build_object('sub', :'curioso', 'aal', 'aal1')::text, false); set role authenticated;
+select teste.erro(format('select public.aceitar_convite_dono(%L)', :'tok_dono'), 'convite de dono não serve para outro e-mail');
+select teste.erro('select public.criar_convite_dono(''x@x.com'')', 'quem não é dono não cria convite de dono');
+reset role; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d2', false); select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d2","aal":"aal1"}', false); set role authenticated;
+select public.aceitar_convite_dono(:'tok_dono');
+select teste.ok(public.sou_dono_cadastrado() and not public.eh_dono_plataforma(), 'dono reserva aceito, mas sem as duas etapas ainda não tem poderes de dono');
+select teste.ok((select count(*) from public.empresas) = 0, 'dono reserva sem as duas etapas não vê empresas');
+select teste.erro(format('select public.aceitar_convite_dono(%L)', :'tok_dono'), 'convite de dono só vale uma vez');
+reset role; insert into auth.mfa_factors (user_id, status) values ('00000000-0000-0000-0000-0000000000d2', 'verified');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d2","aal":"aal2"}', false); set role authenticated;
+select teste.ok(public.eh_dono_plataforma() and (select count(*) from public.empresas) > 0, 'dono reserva com as duas etapas tem os poderes de dono');
+select teste.ok((select count(*) from public.donos_plataforma()) = 2, 'agora são dois donos');
+reset role; select set_config('request.jwt.claim.sub', :'dono', false); select set_config('request.jwt.claims', json_build_object('sub', :'dono', 'aal', 'aal1')::text, false); set role authenticated;
+select teste.ok(not public.eh_dono_plataforma(), 'dono principal só com a senha continua sem poderes');
+reset role; select set_config('request.jwt.claims', json_build_object('sub', :'dono', 'aal', 'aal2')::text, false); set role authenticated;
+select public.remover_dono('00000000-0000-0000-0000-0000000000d2');
+select teste.ok((select count(*) from public.donos_plataforma()) = 1, 'dono remove o dono reserva');
+reset role; select set_config('request.jwt.claims', '', false); delete from auth.mfa_factors;

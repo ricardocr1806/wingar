@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { COOKIE_DOMAIN, SUPABASE_KEY, SUPABASE_URL } from './lib/supabase/config';
 
-const PROTEGIDAS = ['/app', '/plataforma'];
+const PROTEGIDAS = ['/app', '/plataforma', '/conta'];
 
 export async function middleware(req: NextRequest) {
   // As rotas /api conferem a sessão por conta própria: pular aqui deixa cada pedido mais leve.

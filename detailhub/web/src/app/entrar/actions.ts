@@ -16,7 +16,10 @@ export async function entrar(_: Estado, f: FormData): Promise<Estado> {
     password: String(f.get('senha') ?? ''),
   });
   if (error) return { erro: mensagemErro(error) };
-  redirect(destinoSeguro(f.get('next')));
+  const destino = destinoSeguro(f.get('next'));
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') redirect(`/verificar?next=${encodeURIComponent(destino)}`);
+  redirect(destino);
 }
 
 export async function cadastrar(_: Estado, f: FormData): Promise<Estado> {

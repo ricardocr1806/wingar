@@ -25,7 +25,7 @@ export async function middleware(req: NextRequest) {
   const precisaLogin = PROTEGIDAS.some((x) => p === x || p.startsWith(x + '/')) || p === '/apresentacao' || p.startsWith('/apresentacao/');
   const hostMfa = (req.headers.get('host') ?? '').toLowerCase();
   const naEmpresa = hostMfa.endsWith('.detailhub.com.br') && !hostMfa.startsWith('www.') && p === '/';
-  if (data.user && (precisaLogin || naEmpresa)) {
+  if (data.user && (precisaLogin || naEmpresa) && !req.headers.get('next-action')) {
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
       const destino = naEmpresa ? `https://${hostMfa}/` : p + req.nextUrl.search;

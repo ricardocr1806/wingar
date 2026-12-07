@@ -21,6 +21,18 @@ export async function middleware(req: NextRequest) {
   });
   const { data } = await sb.auth.getUser();
   const p = req.nextUrl.pathname;
+  // Conta com verificação em duas etapas que ainda não digitou o código nesta sessão: pede o código antes de seguir.
+  const precisaLogin = PROTEGIDAS.some((x) => p === x || p.startsWith(x + '/')) || p === '/apresentacao' || p.startsWith('/apresentacao/');
+  const hostMfa = (req.headers.get('host') ?? '').toLowerCase();
+  const naEmpresa = hostMfa.endsWith('.detailhub.com.br') && !hostMfa.startsWith('www.') && p === '/';
+  if (data.user && (precisaLogin || naEmpresa)) {
+    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      const destino = naEmpresa ? `https://${hostMfa}/` : p + req.nextUrl.search;
+      const url = new URL('/verificar', 'https://detailhub.com.br'); url.searchParams.set('next', destino);
+      return NextResponse.redirect(naEmpresa ? url : new URL(`/verificar?next=${encodeURIComponent(destino)}`, req.url));
+    }
+  }
   // Endereço próprio da empresa (ex.: wingard.detailhub.com.br): a página inicial é a versão de apresentação dela.
   const host = (req.headers.get('host') ?? '').toLowerCase();
   const sub = host.endsWith('.detailhub.com.br') ? host.slice(0, -'.detailhub.com.br'.length) : '';

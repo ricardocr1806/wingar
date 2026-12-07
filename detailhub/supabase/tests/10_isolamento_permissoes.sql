@@ -304,3 +304,15 @@ select teste.ok((select count(*) from public.registros_historico where registro_
 reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
 select teste.ok((select count(*) from public.registros_historico) = 0, 'outra empresa não vê o histórico da Wingard');
 reset role;
+
+-- ============ dono com verificação em duas etapas
+insert into auth.mfa_factors (user_id, status) values (:'dono', 'verified');
+reset role; select set_config('request.jwt.claims', json_build_object('sub', :'dono', 'aal', 'aal1')::text, false); select set_config('request.jwt.claim.sub', :'dono', false); set role authenticated;
+select teste.ok(auth.uid() = :'dono', 'teste identificado como o dono');
+select teste.ok(not public.eh_dono_plataforma(), 'dono com autenticador mas só com a senha não tem poderes de dono');
+select teste.ok((select count(*) from public.empresas) = 0, 'só com a senha, o dono não vê as empresas dos clientes');
+reset role; select set_config('request.jwt.claims', json_build_object('sub', :'dono', 'aal', 'aal2')::text, false); set role authenticated;
+select teste.ok(public.eh_dono_plataforma(), 'dono que digitou o código do autenticador tem os poderes de dono');
+select teste.ok((select count(*) from public.empresas) > 0, 'com o código, o dono vê as empresas');
+reset role; select set_config('request.jwt.claims', '', false);
+delete from auth.mfa_factors;

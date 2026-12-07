@@ -20,6 +20,7 @@ export default async function CascaPlataforma({ children }: { children: React.Re
           <Link href="/plataforma"><i style={{ background: 'var(--acc)' }} />Visão geral</Link>
           <Link href="/plataforma#empresas"><i style={{ background: 'var(--com)' }} />Empresas</Link>
           <Link href="/plataforma#nova"><i style={{ background: 'var(--fin)' }} />Nova empresa</Link>
+          <Link href="/plataforma/seguranca"><i style={{ background: 'var(--warn, #D48800)' }} />Segurança</Link>
         </nav>
         <form action="/sair" method="post">
           <span style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>{nome}</span>

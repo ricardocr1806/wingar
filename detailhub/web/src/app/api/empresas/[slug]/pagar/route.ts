@@ -4,8 +4,8 @@ import { mensagemErro } from '@/lib/erros';
 
 // Contas a pagar da empresa, salvas no banco. As regras de quem vê, lança, edita e exclui estão no próprio banco.
 const erro = (msg: string, status = 400) => NextResponse.json({ erro: msg }, { status });
-type Conta = { id: string; descricao: string; fornecedor: string; centro_custo: string; vencimento: string; valor: number; pago: boolean; pago_em: string | null; origem: string | null };
-const paraTela = (c: Conta) => ({ id: c.id, desc: c.descricao, forn: c.fornecedor, cat: c.centro_custo, venc: c.vencimento, valor: Number(c.valor), pago: c.pago, pagoEm: c.pago_em, origem: c.origem });
+type Conta = { id: string; descricao: string; fornecedor: string; centro_custo: string; vencimento: string; valor: number; pago: boolean; pago_em: string | null; origem: string | null; serie_id: string | null; serie_parte: number | null; serie_total: number | null };
+const paraTela = (c: Conta) => ({ id: c.id, desc: c.descricao, forn: c.fornecedor, cat: c.centro_custo, venc: c.vencimento, valor: Number(c.valor), pago: c.pago, pagoEm: c.pago_em, origem: c.origem, serieId: c.serie_id, parte: c.serie_parte, total: c.serie_total });
 
 function limpar(b: Record<string, unknown>) {
   const t = (k: string, max: number) => String(b[k] ?? '').trim().slice(0, max);
@@ -15,8 +15,11 @@ function limpar(b: Record<string, unknown>) {
   if (!(valor > 0)) return { erro: 'Informe o valor da conta.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(venc)) return { erro: 'Informe o vencimento.' };
   if (!t('cat', 60)) return { erro: 'Escolha o centro de custo.' };
-  const idOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(b.id ?? ''));
-  return { dados: { ...(idOk ? { id: String(b.id) } : {}), descricao: t('desc', 200), fornecedor: t('forn', 200) || '—', centro_custo: t('cat', 60), vencimento: venc, valor, pago: !!b.pago, origem: t('origem', 120) || null } };
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const idOk = UUID.test(String(b.id ?? ''));
+  const parte = Math.trunc(Number(b.parte)), total = Math.trunc(Number(b.total));
+  const serie = UUID.test(String(b.serieId ?? '')) && parte >= 1 && total >= parte && total <= 120 ? { serie_id: String(b.serieId), serie_parte: parte, serie_total: total } : {};
+  return { dados: { ...(idOk ? { id: String(b.id) } : {}), ...serie, descricao: t('desc', 200), fornecedor: t('forn', 200) || '—', centro_custo: t('cat', 60), vencimento: venc, valor, pago: !!b.pago, origem: t('origem', 120) || null } };
 }
 
 async function contexto(slug: string) {
@@ -73,6 +76,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const { data, error } = await sb.from('contas_pagar').update({ pago: !!b.pago, pago_em: b.pago && /^\d{4}-\d{2}-\d{2}$/.test(pagoEm) ? pagoEm : null }).match({ id, empresa_id: empresa }).select('*');
     if (error || !data?.length) return erro(error ? mensagemErro(error) : 'Seu acesso não permite alterar esta conta.', 403);
     return NextResponse.json({ conta: paraTela(data[0] as Conta) });
+  }
+  // conta recorrente: aplicar alterações às próximas em aberto da série, ou excluir esta e as próximas em aberto
+  if (b.acao === 'serie' || b.acao === 'serie_excluir') {
+    const serieId = String(b.serieId ?? ''), aPartir = String(b.aPartir ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(serieId) || !/^\d{4}-\d{2}-\d{2}$/.test(aPartir)) return erro('Série inválida.');
+    if (b.acao === 'serie_excluir') {
+      const { data, error } = await sb.from('contas_pagar').delete().match({ empresa_id: empresa, serie_id: serieId, pago: false }).gte('vencimento', aPartir).select('id');
+      if (error) return erro(mensagemErro(error), 403);
+      return NextResponse.json({ ids: ((data ?? []) as { id: string }[]).map((x) => x.id) });
+    }
+    const r = limpar({ ...b, venc: aPartir, id: undefined, serieId: undefined });
+    if ('erro' in r) return erro(r.erro as string);
+    const { descricao, fornecedor, centro_custo, valor } = r.dados;
+    const { data, error } = await sb.from('contas_pagar').update({ descricao, fornecedor, centro_custo, valor }).match({ empresa_id: empresa, serie_id: serieId, pago: false }).gte('vencimento', aPartir).select('*');
+    if (error) return erro(mensagemErro(error), 403);
+    return NextResponse.json({ contas: (data as Conta[]).map(paraTela) });
   }
   if (b.acao === 'excluir') {
     const { data, error } = await sb.from('contas_pagar').delete().match({ id, empresa_id: empresa }).select('id');

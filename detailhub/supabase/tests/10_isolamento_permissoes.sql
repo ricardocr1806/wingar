@@ -345,3 +345,12 @@ reset role; select set_config('request.jwt.claims', json_build_object('sub', :'d
 select public.remover_dono('00000000-0000-0000-0000-0000000000d2');
 select teste.ok((select count(*) from public.donos_plataforma()) = 1, 'dono remove o dono reserva');
 reset role; select set_config('request.jwt.claims', '', false); delete from auth.mfa_factors;
+
+-- ============ contas recorrentes
+reset role; select set_config('request.jwt.claims', '', false); select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+insert into public.contas_pagar (empresa_id, descricao, centro_custo, vencimento, valor, serie_id, serie_parte, serie_total)
+select :'emp_a', 'Aluguel', 'Escritório Central', (date '2026-01-10' + make_interval(months => g - 1))::date, 6500, '11111111-1111-1111-1111-111111111111', g, 3 from generate_series(1, 3) g;
+select teste.ok((select count(*) from public.contas_pagar where serie_id = '11111111-1111-1111-1111-111111111111') = 3, 'conta recorrente cria uma conta por mês na mesma série');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.contas_pagar where serie_id = '11111111-1111-1111-1111-111111111111') = 0, 'outra empresa não vê a série da Wingard');
+reset role;

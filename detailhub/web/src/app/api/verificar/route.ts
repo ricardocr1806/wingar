@@ -12,7 +12,9 @@ export async function POST(req: NextRequest) {
   if (codigo.length !== 6) return volta('formato');
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.redirect(new URL(`/entrar?next=${encodeURIComponent(next)}`, req.url), 303);
+  // Sem sessão aqui, logo depois de digitar a senha: o navegador está com cookies antigos atrapalhando.
+  // Limpa e pede para entrar de novo (sem isso a pessoa ficava presa voltando para o login).
+  if (!user) return NextResponse.redirect(new URL(`/limpar-sessao?next=${encodeURIComponent(next)}`, req.url), 303);
   const { data } = await sb.auth.mfa.listFactors();
   const fator = data?.totp?.[0];
   if (!fator) return NextResponse.redirect(new URL(next, req.url), 303);

@@ -7,6 +7,14 @@ const PROTEGIDAS = ['/app', '/plataforma', '/conta'];
 export async function middleware(req: NextRequest) {
   // As rotas /api conferem a sessão por conta própria: pular aqui deixa cada pedido mais leve.
   if (req.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+  // Cookie de sessão repetido (sobra de um login antigo com outro alcance): o navegador manda os dois e o
+  // servidor pode ler o velho. Limpa antes de qualquer coisa — evita a pessoa ficar presa no login.
+  if (req.method === 'GET' && !req.headers.get('rsc') && req.nextUrl.pathname !== '/limpar-sessao'
+    && req.nextUrl.searchParams.get('erro') !== 'sessao' && cookieDuplicado(req)) {
+    const url = new URL('/limpar-sessao', req.url);
+    url.searchParams.set('next', req.nextUrl.pathname === '/entrar' ? (req.nextUrl.searchParams.get('next') ?? '/app') : req.nextUrl.pathname + req.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookieOptions: COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : undefined,
@@ -52,6 +60,11 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   return res;
+}
+
+function cookieDuplicado(req: NextRequest) {
+  const nomes = (req.headers.get('cookie') ?? '').split(/;\s*/).map((p) => p.split('=')[0].trim()).filter((n) => n.startsWith('sb-'));
+  return new Set(nomes).size !== nomes.length;
 }
 
 export const config = {

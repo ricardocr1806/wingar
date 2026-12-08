@@ -62,12 +62,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   }
   if (b.acao === 'atualizar') {
     const r = limpar({ ...b, id: undefined }); if ('erro' in r) return erro(r.erro as string);
-    const { data, error } = await sb.from('contas_pagar').update(r.dados).match({ id, empresa_id: empresa }).select('*');
+    const pagoEm = String(b.pagoEm ?? '');
+    const dados = { ...r.dados, ...(r.dados.pago && /^\d{4}-\d{2}-\d{2}$/.test(pagoEm) ? { pago_em: pagoEm } : {}) };
+    const { data, error } = await sb.from('contas_pagar').update(dados).match({ id, empresa_id: empresa }).select('*');
     if (error || !data?.length) return erro(error ? mensagemErro(error) : 'Seu acesso não permite editar esta conta.', 403);
     return NextResponse.json({ conta: paraTela(data[0] as Conta) });
   }
   if (b.acao === 'pagar') {
-    const { data, error } = await sb.from('contas_pagar').update({ pago: !!b.pago }).match({ id, empresa_id: empresa }).select('*');
+    const pagoEm = String(b.pagoEm ?? '');
+    const { data, error } = await sb.from('contas_pagar').update({ pago: !!b.pago, pago_em: b.pago && /^\d{4}-\d{2}-\d{2}$/.test(pagoEm) ? pagoEm : null }).match({ id, empresa_id: empresa }).select('*');
     if (error || !data?.length) return erro(error ? mensagemErro(error) : 'Seu acesso não permite alterar esta conta.', 403);
     return NextResponse.json({ conta: paraTela(data[0] as Conta) });
   }

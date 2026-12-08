@@ -40,7 +40,8 @@
       if (j) { PAGAR.push(...j.contas); S.f.pag = 'aberto'; render(); toast('Conta lançada e salva.'); }
     };
     ACT.pagar = async (a) => {
-      const p = PAGAR[+a.dataset.i]; const j = await api({ acao: 'pagar', id: p.id, pago: !p.pago });
+      const p = PAGAR[+a.dataset.i]; const pagoEm = p.venc && p.venc < HOJE ? p.venc : HOJE;
+      const j = await api({ acao: 'pagar', id: p.id, pago: !p.pago, pagoEm });
       if (j) { Object.assign(p, j.conta); render(); toast(p.pago ? 'Conta marcada como paga.' : 'Pagamento desfeito.'); }
     };
     const importarOriginal = ACT.impImportar;
@@ -66,6 +67,7 @@
         <div class="field"><label for="ed-v">Vencimento</label><input id="ed-v" type="date" value="${p.venc}"></div>
         <div class="field"><label for="ed-x">Valor (R$)</label><input id="ed-x" class="num" inputmode="decimal" value="${p.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}"></div>
         <div class="field"><label for="ed-p">Situação</label><select id="ed-p"><option value="0" ${p.pago ? '' : 'selected'}>Em aberto</option><option value="1" ${p.pago ? 'selected' : ''}>Paga</option></select></div>
+        <div class="field"><label for="ed-pe">Pago em</label><input id="ed-pe" type="date" value="${p.pagoEm || (p.venc && p.venc < HOJE ? p.venc : HOJE)}" max="${window.DH_HOJE_REAL || HOJE}"></div>
       </div>
       <div id="ed-err" class="cv-err" hidden></div>
       <div class="dlg-acts" style="justify-content:space-between"><button class="btn danger" data-a="pgExcluir" data-i="${i}">${ico('trash')}Excluir</button>
@@ -74,6 +76,7 @@
   ACT.pgSalvar = async (a) => {
     const p = PAGAR[+a.dataset.i];
     const novo = { desc: $('#ed-d').value.trim(), forn: $('#ed-f').value.trim() || '—', cat: $('#ed-c').value, venc: $('#ed-v').value, valor: num($('#ed-x').value), pago: $('#ed-p').value === '1' };
+    novo.pagoEm = novo.pago ? ($('#ed-pe').value || null) : null;
     if (!novo.desc || !(novo.valor > 0) || !novo.venc) { const e = $('#ed-err'); e.textContent = 'Preencha descrição, vencimento e valor.'; e.hidden = false; return; }
     if (SALVA) { const j = await api({ acao: 'atualizar', id: p.id, ...novo, origem: p.origem }); if (!j) return; Object.assign(p, j.conta); }
     else Object.assign(p, novo);

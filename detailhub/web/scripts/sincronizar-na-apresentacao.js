@@ -221,7 +221,7 @@
   function recarregar() { lembrarTela(); location.reload(); }
   const hojeBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   function cuidarDaVersao() {
-    if (!versaoNova && (!window.DH_DATA_REAL || hojeBR() === HOJE)) return; // versão nova ou virou o dia: atualiza a aba
+    if (!versaoNova && (!window.DH_DATA_REAL || hojeBR() === (window.DH_HOJE_REAL || HOJE))) return; // versão nova ou virou o dia: atualiza a aba
     const semPendencia = !enviando && [...fotografia()].every(([k, v]) => salvo.get(k) === canon(v) || proibido.has(grupo(k)));
     if (!semPendencia) { salvar(); return; }
     const parado = Date.now() - ultimaAcao > 60000;

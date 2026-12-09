@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { usuarioAtual } from '@/lib/supabase/server';
 import { destinoSeguro } from '@/lib/nav';
 import { Marca } from '@/app/ui';
-import { FormNome, FormSenha } from './Forms';
+import { FormEmail, FormNome, FormSenha } from './Forms';
+import { acertarPerfil } from '@/lib/conta';
 
 export const metadata = { title: 'Configurações · DetailHub' };
 
@@ -15,6 +16,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<{ 
   const [{ data: fatores }, { data: dono }] = await Promise.all([sb.auth.mfa.listFactors(), sb.rpc('eh_dono_plataforma')]);
   const duas = (fatores?.totp ?? []).length > 0;
   const temSenha = (user.identities ?? []).some((i) => i.provider === 'email');
+  if (user.email) await acertarPerfil(sb, user.id, user.email).catch(() => {});
   return (
     <main className="auth" style={{ maxWidth: 520 }}>
       <Marca href={volta} />
@@ -24,6 +26,12 @@ export default async function Conta({ searchParams }: { searchParams: Promise<{ 
       <section className="auth-card conta-sec">
         <h2>Seus dados</h2>
         <FormNome nome={String(user.user_metadata?.full_name ?? '')} />
+      </section>
+
+      <section className="auth-card conta-sec">
+        <h2>E-mail de acesso</h2>
+        <p className="muted" style={{ fontSize: 13.5 }}>Hoje você entra com <b>{user.email}</b>.{user.new_email ? <> Aguardando a confirmação de <b>{user.new_email}</b>: abra o link que enviamos.</> : null}</p>
+        <FormEmail temSenha={temSenha} />
       </section>
 
       <section className="auth-card conta-sec">

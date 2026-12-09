@@ -115,8 +115,15 @@
     return `
       <section class="card"><h3>Seus dados</h3>
         <div class="fields"><div class="field"><label for="ct-nome">Seu nome</label><input id="ct-nome" value="${esc(U.nome)}" maxlength="80" autocomplete="name"></div>
-          <div class="field"><label>E-mail de acesso</label><input value="${esc(U.email)}" disabled></div></div>
+        </div>
         <div style="display:flex;justify-content:flex-end"><button class="btn" data-a="contaNome">Salvar nome</button></div>${msg('nome')}
+      </section>
+      <section class="card"><h3>E-mail de acesso</h3>
+        <p class="muted" style="margin:0">Hoje você entra com <b>${esc(U.email)}</b>.${U.emailNovo ? ` Aguardando a confirmação de <b>${esc(U.emailNovo)}</b>: abra o link que enviamos para ele.` : ''}</p>
+        <div class="fields"><div class="field"><label for="ct-email">E-mail novo</label><input id="ct-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="novo@email.com"></div>
+          ${U.temSenha ? campo('ct-esenha', 'Sua senha atual', 'current-password') : ''}</div>
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="faint" style="font-size:12.5px">Mandamos um link para o e-mail novo. A troca só vale depois de abrir o link.</span>
+          <button class="btn" data-a="contaEmail">Trocar e-mail</button></div>${msg('email')}
       </section>
       <section class="card"><h3>${U.temSenha ? 'Trocar senha' : 'Criar senha'}</h3>
         ${U.temSenha ? '' : '<p class="muted" style="margin:0">Você entra com o Google. Crie uma senha para entrar também com e-mail e senha.</p>'}
@@ -142,6 +149,11 @@
   ACT.contaNome = async () => {
     const nome = $('#ct-nome').value;
     if (await enviarConta({ acao: 'nome', nome }, 'nome')) { S.conta.nome = nome.trim(); if (A) A.nome = nome.trim(); }
+    render();
+  };
+  ACT.contaEmail = async () => {
+    const email = $('#ct-email').value;
+    if (await enviarConta({ acao: 'email', email, senha: $('#ct-esenha')?.value || '' }, 'email')) S.conta.emailNovo = email.trim().toLowerCase();
     render();
   };
   ACT.contaSenha = async (b) => {

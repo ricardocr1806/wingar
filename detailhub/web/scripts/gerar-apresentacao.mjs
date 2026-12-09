@@ -8,6 +8,7 @@ const paginas = {};
 // Liga a versão de apresentação ao acesso real: quando a página recebe window.DH_ACESSO (pessoa logada),
 // mostra só as áreas liberadas para o cargo dela, troca o "Acessando como" pelo nome real e põe o atalho de Configurações.
 const TROCAS = [
+  ['input[type=text],input[type=date],input[type=email],input[type=tel],input:not([type]),select,textarea{', 'input[type=text],input[type=password],input[type=date],input[type=email],input[type=tel],input:not([type]),select,textarea{'],
   // Contas a pagar recorrentes
   ["<div class=\"field\"><label for=\"np-x\">Valor (R$)</label><input id=\"np-x\" class=\"num\" inputmode=\"decimal\" placeholder=\"0,00\"></div>", "<div class=\"field\"><label for=\"np-x\">Valor (R$)</label><input id=\"np-x\" class=\"num\" inputmode=\"decimal\" placeholder=\"0,00\"></div>\n      <div class=\"field\"><label for=\"np-r\">Recorrência</label>${window.dhOpcRecorrencia ? window.dhOpcRecorrencia('np-r') : ''}</div>"],
   ["<td class=\"mono\">${fdate(p.venc)}</td><td>${esc(p.desc)}</td>", "<td class=\"mono\">${fdate(p.venc)}</td><td>${esc(p.desc)}${p.serieId ? ` <span class=\"tag\" title=\"Conta recorrente: mês ${p.parte} de ${p.total}\">Mensal ${p.parte}/${p.total}</span>` : ''}</td>"],
@@ -127,9 +128,9 @@ function renderNav(){`],
   ["  $('#who').innerHTML = `<span class=\"av solid\">${ini(d.user)}</span><div><b>${d.user}</b><span>${d.papel}</span></div>`;",
    `  $('#who').innerHTML = \`<span class="av solid">\${ini(d.user)}</span><div><b>\${d.user}</b><span>\${d.papel}</span></div>\`;
   if (window.DH_ACESSO) { const A = window.DH_ACESSO;
-    $('#perfil').innerHTML = (A.configurar ? \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\` : '') + \`<a class="btn sm" href="\${window.dhLinkConfig ? dhLinkConfig() : '/conta'}" style="width:100%;justify-content:center;margin-top:8px;text-decoration:none;color:inherit">Configurações</a><form action="/sair" method="post" style="margin-top:8px"><button class="btn sm ghost" style="width:100%">Sair</button></form>\`;
+    $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">\${ico('engrenagem')} Configurações</button><form action="/sair" method="post" style="margin-top:8px"><button class="btn sm ghost" style="width:100%">Sair</button></form>\`;
     $('#who').innerHTML = \`<span class="av solid">\${ini(A.nome)}</span><div><b>\${esc(A.nome)}</b><span>\${esc(A.cargo)}</span></div>\`; }
-  else if (window.DH_VITRINE) { const V = window.DH_VITRINE; $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\`; $('#who').innerHTML = \`<span class="av solid">\${ini(V.nome)}</span><div><b>\${esc(V.nome)}</b><span>\${esc(V.cargo)}</span></div>\`; }`],
+  else if (window.DH_VITRINE) { const V = window.DH_VITRINE; $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">\${ico('engrenagem')} Configurações</button>\`; $('#who').innerHTML = \`<span class="av solid">\${ini(V.nome)}</span><div><b>\${esc(V.nome)}</b><span>\${esc(V.cargo)}</span></div>\`; }`],
 ];
 // Só no sistema da Wingard: produtos atuais e colaboradores ativos
 const WINGARD = [

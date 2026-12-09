@@ -128,12 +128,12 @@ table.lista{width:100%;border-collapse:collapse;font-size:14px}
 .ck{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--fg);font-size:13.5px}.ck input{width:auto;min-height:0}
 .lista select{width:auto;min-height:36px;font-size:13.5px}
 
-/* Botão de tema (claro/escuro), no canto de cima de todas as telas */
-.tema-btn{position:fixed;top:max(12px, env(safe-area-inset-top, 0px));right:max(12px, env(safe-area-inset-right, 0px));z-index:30;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow)}
-.tema-btn:hover{color:var(--fg)}
-.tema-btn svg{width:19px;height:19px}
-.tema-opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tema-opcoes button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 8px;cursor:pointer;font-weight:550;font-size:13.5px}
-.tema-opcoes button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;color:var(--fg)}
+/* Seletor de tema (Claro | Escuro | Automático), no canto de cima de todas as telas */
+.tema-seg{position:fixed;top:max(12px, env(safe-area-inset-top, 0px));right:max(12px, env(safe-area-inset-right, 0px));z-index:30;display:inline-flex;gap:2px;padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.tema-seg button{display:inline-flex;align-items:center;gap:6px;min-height:32px;border:0;background:none;border-radius:9px;padding:0 10px;font-size:12.5px;font-weight:550;color:var(--muted);cursor:pointer}
+.tema-seg button svg{width:15px;height:15px}
+.tema-seg button:hover{color:var(--fg)}
+.tema-seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--fg)}
+@media (max-width:560px){.tema-seg button span{display:none}.tema-seg button{padding:0 9px}}
 .conta-sec{display:flex;flex-direction:column;gap:12px}
 .conta-sec h2{font-size:16px}

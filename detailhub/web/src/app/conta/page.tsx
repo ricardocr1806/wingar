@@ -2,12 +2,11 @@ import { redirect } from 'next/navigation';
 import { usuarioAtual } from '@/lib/supabase/server';
 import { destinoSeguro } from '@/lib/nav';
 import { Marca } from '@/app/ui';
-import { OpcoesTema } from '@/app/Tema';
 import { FormNome, FormSenha } from './Forms';
 
 export const metadata = { title: 'Configurações · DetailHub' };
 
-// Configurações da própria conta: nome, senha, aparência e verificação em duas etapas. Vale para todas as empresas.
+// Configurações da própria conta: nome, senha e verificação em duas etapas. Vale para todas as empresas.
 export default async function Conta({ searchParams }: { searchParams: Promise<{ volta?: string }> }) {
   const sp = await searchParams;
   const volta = destinoSeguro(sp.volta);
@@ -21,12 +20,6 @@ export default async function Conta({ searchParams }: { searchParams: Promise<{ 
       <Marca href={volta} />
       <h1>Configurações</h1>
       <p className="muted">{user.email}</p>
-
-      <section className="auth-card conta-sec">
-        <h2>Aparência</h2>
-        <p className="muted" style={{ fontSize: 13.5 }}>Automático segue o tema do seu celular ou computador. Também dá para trocar pelo botão de sol/lua no topo das telas.</p>
-        <OpcoesTema />
-      </section>
 
       <section className="auth-card conta-sec">
         <h2>Seus dados</h2>

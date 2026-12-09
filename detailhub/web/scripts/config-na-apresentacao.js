@@ -1,12 +1,15 @@
-// Tela "Configurações" dentro do sistema da empresa (só para o administrador).
+// Tela "Configurações" dentro do sistema da empresa: aba "Minha conta" (todos: nome e senha)
+// e aba "Colaboradores" (só o administrador).
 // É anexada à versão de apresentação por scripts/gerar-apresentacao.mjs e usa as funções dela (VIEWS, ACT, S, render…).
 (function () {
   const A = window.DH_ACESSO, V = window.DH_VITRINE;
-  if (!(A && A.admin) && !V) return;
+  if (!A && !V) return;
+  ICONS.engrenagem = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
+  const ADMIN = !!(V || (A && A.admin));
   // Link de visualização (sem login): a tela aparece com os dados de exemplo e pede login para salvar.
   const VITRINE = !A && !!V;
   const API = VITRINE ? '' : `/api/empresas/${A.slug}/config`;
-  S.cfg = null; S.cfgNovo = null;
+  S.cfg = null; S.cfgNovo = null; S.cfgAba = ADMIN ? 'colab' : 'conta'; S.conta = null; S.contaMsg = {};
   const DEMO = V && {
     empresa: 'Wingard', dono: false, limite: 5, usados: 0, livres: 5,
     areas: [
@@ -23,7 +26,14 @@
       <div class="dlg-acts"><button class="btn" data-a="dlgFechar">Agora não</button><a class="btn pri" href="/entrar?next=/">Entrar</a></div>`);
   }
 
+  async function carregarConta() {
+    if (VITRINE) { S.conta = { nome: V.nome, email: '', temSenha: true, duasEtapas: false }; if (S.view === 'config') render(); return; }
+    try { const r = await fetch('/api/conta', { credentials: 'same-origin', cache: 'no-store' }); const j = await r.json(); S.conta = r.ok ? j : { erro: j.erro || 'Não foi possível carregar.' }; }
+    catch { S.conta = { erro: 'Sem conexão. Tente de novo.' }; }
+    if (S.view === 'config') render();
+  }
   async function carregar() {
+    if (!ADMIN) return;
     if (VITRINE) { S.cfg = DEMO; if (S.view === 'config') render(); return; }
     try {
       const r = await fetch(API, { credentials: 'same-origin', cache: 'no-store' });
@@ -45,8 +55,11 @@
 
   VIEWS.config = () => {
     const C = S.cfg;
-    const topo = `<header class="phead"><div><div class="eyebrow"><span class="dot"></span>Administração</div><h1>Colaboradores</h1>
-      <p class="sub">Quem acessa o sistema e o que cada colaborador vê. Só o administrador enxerga esta tela.</p></div></header>`;
+    const abas = ADMIN ? `<div class="tabs" role="tablist" style="margin-bottom:16px">${[['colab', 'Colaboradores', 'users'], ['conta', 'Minha conta', 'lock']].map(([k, nm, ic]) =>
+      `<button role="tab" data-a="cfgAba" data-t="${k}" aria-selected="${S.cfgAba === k}" style="display:inline-flex;gap:8px;align-items:center">${ico(ic)}${nm}</button>`).join('')}</div>` : '';
+    const topo = `<header class="phead"><div><div class="eyebrow"><span class="dot"></span>Configurações</div><h1>Configurações</h1>
+      <p class="sub">${ADMIN ? 'Seus dados e senha, e quem acessa o sistema. A aba Colaboradores só o administrador vê.' : 'Seu nome e sua senha de acesso.'}</p></div></header>` + abas;
+    if (S.cfgAba === 'conta') return topo + vConta();
     if (!C) return topo + `<div class="card"><p class="muted">Carregando…</p></div>`;
     if (C.erro) return topo + `<div class="card"><p class="muted">${esc(C.erro)}</p></div>`;
     const areas = C.areas.filter((x) => C.dono || !x.admin);
@@ -90,7 +103,53 @@
       </section>`;
   };
 
-  ACT.cfgAbrir = () => { S.view = 'config'; S.cfg = null; S.cfgNovo = null; render(); window.scrollTo(0, 0); carregar(); };
+  ACT.cfgAbrir = () => { S.view = 'config'; S.cfg = null; S.cfgNovo = null; S.contaMsg = {}; render(); window.scrollTo(0, 0); carregar(); carregarConta(); };
+  ACT.cfgAba = (a) => { S.cfgAba = a.dataset.t; render(); };
+  const msg = (k) => { const m = S.contaMsg[k]; return m ? `<div class="note ${m.erro ? 'bad' : 'ok'}" role="${m.erro ? 'alert' : 'status'}" style="margin-top:4px">${esc(m.erro || m.ok)}</div>` : ''; };
+  function vConta() {
+    const U = S.conta;
+    if (!U) return `<div class="card"><p class="muted">Carregando…</p></div>`;
+    if (U.erro) return `<div class="card"><p class="muted">${esc(U.erro)}</p></div>`;
+    const campo = (id, rot, ac) => `<div class="field"><label for="${id}">${rot}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="none" spellcheck="false"></div>`;
+    const config = window.dhLinkConfig ? dhLinkConfig() : '/conta';
+    return `
+      <section class="card"><h3>Seus dados</h3>
+        <div class="fields"><div class="field"><label for="ct-nome">Seu nome</label><input id="ct-nome" value="${esc(U.nome)}" maxlength="80" autocomplete="name"></div>
+          <div class="field"><label>E-mail de acesso</label><input value="${esc(U.email)}" disabled></div></div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn" data-a="contaNome">Salvar nome</button></div>${msg('nome')}
+      </section>
+      <section class="card"><h3>${U.temSenha ? 'Trocar senha' : 'Criar senha'}</h3>
+        ${U.temSenha ? '' : '<p class="muted" style="margin:0">Você entra com o Google. Crie uma senha para entrar também com e-mail e senha.</p>'}
+        <div class="fields">${U.temSenha ? campo('ct-atual', 'Senha atual', 'current-password') : ''}${campo('ct-nova', 'Senha nova', 'new-password')}${campo('ct-conf', 'Repita a senha nova', 'new-password')}</div>
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="faint" style="font-size:12.5px">Pelo menos 8 caracteres, com letras e números.</span>
+          <button class="btn pri" data-a="contaSenha">${U.temSenha ? 'Trocar senha' : 'Criar senha'}</button></div>${msg('senha')}
+      </section>
+      <section class="card"><h3>Verificação em duas etapas</h3>
+        <p class="muted" style="margin:0">${U.duasEtapas ? 'Ativada: depois da senha, o login pede o código do aplicativo no celular.' : 'Desativada. Ative para o login pedir também um código do celular.'}</p>
+        <div><a class="btn" href="${config}" style="text-decoration:none;color:inherit">${U.duasEtapas ? 'Gerenciar' : 'Ativar'}</a></div>
+      </section>`;
+  }
+  async function enviarConta(corpo, k) {
+    if (VITRINE) { pedirLogin(); return; }
+    try {
+      const r = await fetch('/api/conta', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+      const j = await r.json().catch(() => ({}));
+      S.contaMsg[k] = j.erro || j.ok ? j : { erro: 'Não foi possível salvar.' };
+      if (j.ok) toast(j.ok);
+      return !!j.ok;
+    } catch { S.contaMsg[k] = { erro: 'Sem conexão. Tente de novo.' }; return false; }
+  }
+  ACT.contaNome = async () => {
+    const nome = $('#ct-nome').value;
+    if (await enviarConta({ acao: 'nome', nome }, 'nome')) { S.conta.nome = nome.trim(); if (A) A.nome = nome.trim(); }
+    render();
+  };
+  ACT.contaSenha = async (b) => {
+    b.disabled = true;
+    const ok = await enviarConta({ acao: 'senha', atual: $('#ct-atual')?.value || '', senha: $('#ct-nova').value, confirmar: $('#ct-conf').value }, 'senha');
+    if (ok) S.conta.temSenha = true;
+    render();
+  };
   ACT.cfgSalvar = async (a) => {
     const tr = a.closest('tr');
     const j = await enviar({ acao: 'salvar', user_id: a.dataset.u, cargo_id: tr.querySelector('[data-k=cargo]').value, ativo: tr.querySelector('[data-k=ativo]').value === '1' });

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
-import { BotaoTema } from './Tema';
+import { SeletorTema } from './Tema';
 
 export const metadata: Metadata = {
   title: 'DetailHub',
@@ -17,7 +17,7 @@ export default function Raiz({ children }: { children: React.ReactNode }) {
         {/* Aplica o tema escolhido antes de desenhar a tela, sem piscar */}
         <script dangerouslySetInnerHTML={{ __html: "try{var m=document.cookie.match(/(?:^|; )dh_tema=(light|dark)/);if(m)document.documentElement.setAttribute('data-theme',m[1])}catch(e){}" }} />
       </head>
-      <body><BotaoTema />{children}</body>
+      <body><SeletorTema />{children}</body>
     </html>
   );
 }

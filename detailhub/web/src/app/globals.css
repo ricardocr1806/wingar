@@ -7,10 +7,14 @@
   --f:var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; --fm:var(--font-geist-mono), ui-monospace, monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root{
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E1117; --surface:#161A22; --surface-2:#1C212B; --surface-3:#252B37; --line:#2A3140; --fg:#E9ECF2; --muted:#A3ABBB; --faint:#737C8E;
   --acc:#F2955C; --on-acc:#141821; --com:#8592F2; --ope:#F2955C; --fin:#47C994; --ok:#47C994; --warn:#E0A84A; --bad:#F07A72;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E1117; --surface:#161A22; --surface-2:#1C212B; --surface-3:#252B37; --line:#2A3140; --fg:#E9ECF2; --muted:#A3ABBB; --faint:#737C8E;
+  --acc:#F2955C; --on-acc:#141821; --com:#8592F2; --ope:#F2955C; --fin:#47C994; --ok:#47C994; --warn:#E0A84A; --bad:#F07A72;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--f);-webkit-font-smoothing:antialiased}
@@ -123,3 +127,13 @@ table.lista{width:100%;border-collapse:collapse;font-size:14px}
 .mods{display:inline-flex;gap:4px}.mods i{width:10px;height:10px;border-radius:3px}
 .ck{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--fg);font-size:13.5px}.ck input{width:auto;min-height:0}
 .lista select{width:auto;min-height:36px;font-size:13.5px}
+
+/* Botão de tema (claro/escuro), no canto de cima de todas as telas */
+.tema-btn{position:fixed;top:max(12px, env(safe-area-inset-top, 0px));right:max(12px, env(safe-area-inset-right, 0px));z-index:30;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow)}
+.tema-btn:hover{color:var(--fg)}
+.tema-btn svg{width:19px;height:19px}
+.tema-opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tema-opcoes button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 8px;cursor:pointer;font-weight:550;font-size:13.5px}
+.tema-opcoes button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;color:var(--fg)}
+.conta-sec{display:flex;flex-direction:column;gap:12px}
+.conta-sec h2{font-size:16px}

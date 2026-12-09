@@ -13,6 +13,7 @@ const TROCAS = [
   ["<td class=\"mono\">${fdate(p.venc)}</td><td>${esc(p.desc)}</td>", "<td class=\"mono\">${fdate(p.venc)}</td><td>${esc(p.desc)}${p.serieId ? ` <span class=\"tag\" title=\"Conta recorrente: mês ${p.parte} de ${p.total}\">Mensal ${p.parte}/${p.total}</span>` : ''}</td>"],
   // Datas (dez/2026): data de lançamento escolhida no topo, data da venda editável, data de pagamento certa
   ["    <span class=\"datechip\">${ico('calendar')} ${new Date(HOJE+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'})}</span>", "    <button type=\"button\" class=\"datechip ${window.DH_HOJE_REAL && HOJE!==window.DH_HOJE_REAL?'outra':''}\" data-a=\"dataLancamento\" title=\"Clique para lançar com outra data\">${ico('calendar')} ${window.DH_HOJE_REAL && HOJE!==window.DH_HOJE_REAL?'Lançando em ':''}${new Date(HOJE+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC'})}</button>"],
+  ["    <button class=\"bell\" data-a=\"sino\" aria-label=\"Avisos\">${ico('bell')}<i></i></button>", "    ${window.dhBotaoTema ? dhBotaoTema() : ''}\n    <button class=\"bell\" data-a=\"sino\" aria-label=\"Avisos\">${ico('bell')}<i></i></button>"],
   ["  return `<div class=\"topbar\">", "  return `${window.DH_HOJE_REAL && HOJE!==window.DH_HOJE_REAL ? `<div class=\"data-outra\">${ico('calendar')}<span>Você está lançando com a data <b>${fdate(HOJE)}</b>. Vendas, pagamentos e contas lançados agora nesta aba usam essa data.</span><button type=\"button\" class=\"btn sm\" data-a=\"dataHoje\">Voltar para hoje</button></div>` : ''}<div class=\"topbar\">"],
   ["<input id=\"dl-dt\" type=\"date\" value=\"${HOJE}\">", "<input id=\"dl-dt\" type=\"date\" value=\"${t.venc && t.venc < HOJE ? t.venc : HOJE}\" max=\"${window.DH_HOJE_REAL || HOJE}\">"],
   ["por:DEPTS[S.dept].user}); fecharDlg(); render();", "por:(window.DH_ACESSO||{}).nome||DEPTS[S.dept].user}); fecharDlg(); render();"],
@@ -126,7 +127,7 @@ function renderNav(){`],
   ["  $('#who').innerHTML = `<span class=\"av solid\">${ini(d.user)}</span><div><b>${d.user}</b><span>${d.papel}</span></div>`;",
    `  $('#who').innerHTML = \`<span class="av solid">\${ini(d.user)}</span><div><b>\${d.user}</b><span>\${d.papel}</span></div>\`;
   if (window.DH_ACESSO) { const A = window.DH_ACESSO;
-    $('#perfil').innerHTML = (A.configurar ? \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\` : '') + \`<form action="/sair" method="post" style="margin-top:8px"><button class="btn sm ghost" style="width:100%">Sair</button></form>\`;
+    $('#perfil').innerHTML = (A.configurar ? \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\` : '') + \`<a class="btn sm" href="\${window.dhLinkConfig ? dhLinkConfig() : '/conta'}" style="width:100%;justify-content:center;margin-top:8px;text-decoration:none;color:inherit">Configurações</a><form action="/sair" method="post" style="margin-top:8px"><button class="btn sm ghost" style="width:100%">Sair</button></form>\`;
     $('#who').innerHTML = \`<span class="av solid">\${ini(A.nome)}</span><div><b>\${esc(A.nome)}</b><span>\${esc(A.cargo)}</span></div>\`; }
   else if (window.DH_VITRINE) { const V = window.DH_VITRINE; $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">+ Adicionar colaborador</button>\`; $('#who').innerHTML = \`<span class="av solid">\${ini(V.nome)}</span><div><b>\${esc(V.nome)}</b><span>\${esc(V.cargo)}</span></div>\`; }`],
 ];
@@ -143,7 +144,7 @@ function adaptar(html, extras = [], scriptsExtras = []) {
     if (!html.includes(de)) { console.warn('Aviso: trecho não encontrado na apresentação:', de.slice(0, 60)); continue; }
     html = todos ? html.split(de).join(para) : html.replace(de, para);
   }
-  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
+  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', 'tema-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
   return html + `\n<script>\n${extra}\n</script>\n`;
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.html')) {

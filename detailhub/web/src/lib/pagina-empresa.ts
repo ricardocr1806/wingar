@@ -4,7 +4,15 @@ import { APRESENTACAO } from '@/generated/apresentacao';
 // toda empresa nova usa a versão padrão, sem dados de ninguém.
 const limpo = (t: string) => t.replace(/[^\p{L}\p{N} .&()\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
+// Aplica o tema escolhido (claro/escuro) antes de desenhar a tela, sem piscar.
+const TEMA = `<script>try{var m=document.cookie.match(/(?:^|; )dh_tema=(light|dark)/);if(m)document.documentElement.setAttribute('data-theme',m[1])}catch(e){}</script>`;
+
 export function paginaDaEmpresa(slug: string, nome: string): string {
+  const h = pagina(slug, nome);
+  return h.startsWith('<!doctype html><html lang="pt-BR"><head>') ? h.replace('<head>', '<head>' + TEMA) : h;
+}
+
+function pagina(slug: string, nome: string): string {
   if (APRESENTACAO[slug]) return APRESENTACAO[slug];
   const n = limpo(nome) || limpo(slug.replace(/-/g, ' ')) || 'Empresa';
   return APRESENTACAO._padrao

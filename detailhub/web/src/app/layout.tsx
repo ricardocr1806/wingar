@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
+import { BotaoTema } from './Tema';
 
 export const metadata: Metadata = {
   title: 'DetailHub',
@@ -11,8 +12,12 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 export default function Raiz({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body>{children}</body>
+    <html lang="pt-BR" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Aplica o tema escolhido antes de desenhar a tela, sem piscar */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var m=document.cookie.match(/(?:^|; )dh_tema=(light|dark)/);if(m)document.documentElement.setAttribute('data-theme',m[1])}catch(e){}" }} />
+      </head>
+      <body><BotaoTema />{children}</body>
     </html>
   );
 }

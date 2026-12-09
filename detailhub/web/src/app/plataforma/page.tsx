@@ -4,6 +4,9 @@ import { MODULOS } from '@/lib/acesso';
 import { Aviso } from '@/app/ui';
 import { criarEmpresa } from './actions';
 import { LinkCadastro } from './LinkCadastro';
+import { AcoesEmpresa } from './AcoesEmpresa';
+import { COM_SUBDOMINIO } from '@/lib/nav';
+import { APRESENTACAO } from '@/generated/apresentacao';
 
 type Linha = { id: string; nome: string; slug: string; ativa: boolean; criada_em: string; usuarios: number; usuarios_ativos: number; pendentes: number; modulos: string[]; ultimo_acesso: string | null };
 const data = (s: string | null) => (s ? new Date(s).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—');
@@ -52,7 +55,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   <i key={m.codigo} title={m.nome} style={{ background: e.modulos.includes(m.codigo) ? m.cor : 'var(--surface-3)' }} />))}</span></td>
                 <td>{quando(e.ultimo_acesso)}</td>
                 <td>{data(e.criada_em)}</td>
-                <td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}><a className="btn sm pri" href={`/apresentacao?empresa=${e.slug}`} target="_blank" rel="noopener">Abrir</a> <Link className="btn sm" href={`/plataforma/empresas/${e.id}`}>Gerenciar</Link> {e.ativa && <LinkCadastro empresaId={e.id} slug={e.slug} nome={e.nome} />}</td>
+                <td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}><a className="btn sm pri" href={`/apresentacao?empresa=${e.slug}`} target="_blank" rel="noopener">Abrir</a> <Link className="btn sm" href={`/plataforma/empresas/${e.id}`}>Gerenciar</Link> <AcoesEmpresa id={e.id} nome={e.nome} slug={e.slug} protegida={COM_SUBDOMINIO.has(e.slug) || (e.slug !== '_padrao' && !!APRESENTACAO[e.slug])} /> {e.ativa && <LinkCadastro empresaId={e.id} slug={e.slug} nome={e.nome} />}</td>
               </tr>))}</tbody>
           </table></div>
         ) : <div className="vazio">Nenhuma empresa ainda. Cadastre a primeira logo abaixo.</div>}

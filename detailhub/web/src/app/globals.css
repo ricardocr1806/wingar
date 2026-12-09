@@ -137,3 +137,9 @@ table.lista{width:100%;border-collapse:collapse;font-size:14px}
 @media (max-width:560px){.tema-seg button span{display:none}.tema-seg button{padding:0 9px}}
 .conta-sec{display:flex;flex-direction:column;gap:12px}
 .conta-sec h2{font-size:16px}
+
+/* Janela (editar/excluir empresa) */
+.janela{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:20px;width:min(440px, calc(100vw - 32px));box-shadow:var(--shadow);white-space:normal}
+.janela::backdrop{background:rgba(10,12,18,.55)}
+.janela h3{font-size:17px}
+.janela-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}

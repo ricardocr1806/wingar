@@ -5,7 +5,7 @@ import { VERSAO } from '@/generated/apresentacao';
 
 // Tudo o que a equipe lança no sistema da empresa (atendimentos, clientes, catálogo, equipe, tempos).
 // Quem pode ver e alterar cada parte está nas regras do próprio banco.
-const COLECOES = new Set(['atendimentos', 'clientes', 'catalogo', 'config']);
+const COLECOES = new Set(['atendimentos', 'clientes', 'catalogo', 'config', 'caixa', 'variaveis', 'estoque']);
 const LOTE = 2000;
 const erro = (msg: string, status = 400) => NextResponse.json({ erro: msg, versao: VERSAO }, { status, headers: { 'cache-control': 'no-store' } });
 

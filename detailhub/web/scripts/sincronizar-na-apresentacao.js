@@ -35,6 +35,9 @@
     f.set('config|tempo_ideal', TEMPO_IDEAL);
     f.set('config|metas', { metas: S.metas || {}, padrao: S.metaPadrao || {} });
     f.set('config|modelos_pagar', { modelos: modelosSalvos() || {} });
+    // caixa da empresa, custos do dia a dia e estoque (um registro por lançamento)
+    const X = window.DHX || {};
+    for (const col of Object.keys(X)) for (const id of Object.keys(X[col])) f.set(col + '|' + id, X[col][id]);
     return f;
   }
 
@@ -76,6 +79,8 @@
       if (i >= 0) { const c = CATALOGO[i]; for (const k of Object.keys(c)) delete c[k]; Object.assign(c, g.dados); }
       else CATALOGO.push(g.dados);
     }
+    const X = window.DHX || {};
+    for (const g of registros) if (X[g.colecao]) { if (g.excluido) delete X[g.colecao][g.id]; else X[g.colecao][g.id] = g.dados; }
     for (const g of porColecao.config) {
       if (g.excluido) continue;
       if (g.id === 'equipe' && Array.isArray(g.dados.lista) && g.dados.lista.length) { EQUIPE.splice(0, EQUIPE.length, ...g.dados.lista); if (typeof dhEquipe === 'function') dhEquipe(); }

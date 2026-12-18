@@ -103,6 +103,37 @@
     conta('Fatura do cartão', 'Banco', 'Cartão de Crédito', mes + '-20', 900 + entre(0, 700));
   }
 
+  // Caixa da empresa, custos do dia a dia e estoque (exemplo)
+  if (window.DHX) {
+    const X = window.DHX, ini = addMes(hojeMes + '-01', -2).slice(0, 10);
+    X.caixa.KD1 = { tipo: 'conta', nome: 'Conta PJ', banco: 'Itaú', categoria: 'Conta PJ', saldoInicial: 48500, dataInicial: ini };
+    X.caixa.KD2 = { tipo: 'conta', nome: 'Caixa da loja', banco: 'Dinheiro em espécie', categoria: 'Caixa físico (dinheiro)', saldoInicial: 1200, dataInicial: ini };
+    const mov = (id, d, sentido, conta, valor, categoria, descricao, contaDestino) => { if (d <= HOJE) X.caixa[id] = { tipo: 'mov', sentido, conta, valor, data: d, categoria, descricao, ...(contaDestino ? { contaDestino } : {}) }; };
+    for (let m = -2; m <= 0; m++) {
+      const mes = addMes(hojeMes + '-01', m).slice(0, 7);
+      mov('MD' + m + 'a', mes + '-04', 'saida', 'KD1', 1000, 'CMV', 'Entrada de um rolo de PPF');
+      mov('MD' + m + 'b', mes + '-09', 'entrada', 'KD1', 18000 + entre(0, 6000), 'Venda recebida', 'Recebimentos da semana');
+      mov('MD' + m + 'c', mes + '-11', 'transf', 'KD1', 500, '', 'Reforço do caixa da loja', 'KD2');
+      mov('MD' + m + 'd', mes + '-14', 'saida', 'KD1', 3500, 'Diretoria', 'Retirada dos sócios');
+      const cats = [['Alimentação e copa', 'Café, água e copos', 25, 70], ['Limpeza e higiene', 'Panos e detergente', 30, 90], ['Combustível e transporte', 'Gasolina do carro da loja', 80, 160], ['Produtos e insumos', 'Fita e estilete', 20, 60], ['Ferramentas e manutenção', 'Lâminas e espátulas', 40, 120]];
+      for (let k = 0; k < 14; k++) { const d = mes + '-' + String(1 + Math.floor(rnd() * 27)).padStart(2, '0'); if (d > HOJE) continue; const [categoria, descricao, a, b] = pega(cats);
+        X.variaveis['VD' + m + k] = { data: d, valor: entre(a, b) + (m === 0 ? entre(0, 20) : 0), descricao, categoria, forma: pega(['PIX', 'Dinheiro', 'Cartão de débito']), conta: rnd() < 0.5 ? 'KD2' : '' }; }
+    }
+    const item = (id, nome, categoria, qtd, unidade, custo, d) => { X.estoque[id] = { tipo: 'item', nome, categoria, qtd, unidade, custo, fornecedor: 'Fornecedor de películas', dataCompra: d, minimo: 15 }; };
+    item('ED1', 'Bobina PPF Gloss 1,52 x 15 m', 'Bobina PPF', 15, 'm', 8900, ini);
+    item('ED2', 'Bobina PPF Fosco 1,52 x 15 m', 'Bobina PPF', 15, 'm', 9800, addMes(ini, 1).slice(0, 10));
+    item('ED3', 'Película nano cerâmica 0,75 x 30 m', 'Película de vidro', 30, 'm', 2400, ini);
+    item('ED4', 'Shampoo automotivo 5 L', 'Produto químico', 5, 'L', 180, ini);
+    const fins = ['Aplicado em serviço', 'Aplicado em serviço', 'Aplicado em serviço', 'Aplicado em serviço', 'Sobra / retalho descartado', 'Erro de aplicação (refazer)', 'Teste ou treinamento'];
+    const usado = { ED1: 0, ED2: 0, ED3: 0, ED4: 0 }, lim = { ED1: 12.5, ED2: 6, ED3: 18, ED4: 4.2 };
+    for (let k = 0; k < 40; k++) {
+      const id = pega(['ED1', 'ED1', 'ED2', 'ED3', 'ED4']), d = dhSomaDia(HOJE, -entre(0, 40)), q = id === 'ED4' ? 0.2 : id === 'ED3' ? 0.9 : pega([0.5, 0.75, 1, 1.5]);
+      if (usado[id] + q > lim[id] || d < X.estoque[id].dataCompra) continue;
+      usado[id] += q;
+      X.estoque['UD' + k] = { tipo: 'uso', item: id, qtd: q, data: d, finalidade: pega(fins), os: '', quem: pega(TECNICOS.length ? TECNICOS : ['Equipe']), obs: '' };
+    }
+  }
+
   // Metas mensais
   S.metaPadrao = { servico: 110000, home: 12000 };
   S.f.periodo = hojeMes;

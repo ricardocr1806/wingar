@@ -265,6 +265,23 @@ reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set rol
 select teste.ok((select count(*) from public.registros where id = 'A1') = 1, 'administrador vê o atendimento do vendedor');
 reset role;
 
+-- ============ caixa, custos do dia a dia e estoque
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'caixa', 'K1', '{"tipo":"conta","nome":"Itaú"}');
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'variaveis', 'V1', '{"valor":35}');
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'estoque', 'E1', '{"tipo":"item","nome":"Bobina"}');
+select teste.ok((select count(*) from public.registros where colecao in ('caixa','variaveis','estoque')) = 3, 'administrador lança caixa, custos do dia a dia e estoque');
+reset role; select set_config('request.jwt.claim.sub', :'fin_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao in ('caixa','variaveis','estoque')) = 3, 'financeiro vê o caixa, os custos e o estoque');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'caixa', 'K3', '{}'), 'financeiro sem permissão de editar não lança no caixa');
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao in ('caixa','variaveis','estoque')) = 0, 'vendedor não vê o caixa, os custos nem o estoque');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'caixa', 'K2', '{}'), 'vendedor não mexe no caixa da empresa');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'estoque', 'E2', '{}'), 'vendedor não mexe no estoque');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao in ('caixa','variaveis','estoque')) = 0, 'outra empresa não vê o caixa da Wingard');
+reset role;
+
 -- ============ backup
 reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
 select teste.erro('select public.backup_completo()', 'usuário do sistema não consegue baixar a cópia do banco');

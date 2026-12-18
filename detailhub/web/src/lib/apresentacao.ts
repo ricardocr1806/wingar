@@ -23,8 +23,9 @@ export async function servirApresentacao(req: NextRequest, slug: string) {
   ]);
   const pode = new Set(((perms ?? []) as { modulo: string; acao: string }[]).map((p) => `${p.modulo}:${p.acao}`));
   const acesso = {
-    modulos: ['comercial', 'operacional', 'financeiro'].filter((k) => pode.has(`${k}:ver`)),
-    editar: ['comercial', 'operacional', 'financeiro'].filter((k) => pode.has(`${k}:editar`)),
+    // Estoque: quem vê o Operacional ou o Financeiro vê o estoque (mesma regra do banco).
+    modulos: ['comercial', 'operacional', 'financeiro', 'estoque'].filter((k) => k === 'estoque' ? pode.has('operacional:ver') || pode.has('financeiro:ver') : pode.has(`${k}:ver`)),
+    editar: ['comercial', 'operacional', 'financeiro', 'estoque'].filter((k) => k === 'estoque' ? pode.has('operacional:editar') || pode.has('financeiro:editar') : pode.has(`${k}:editar`)),
     admin: pode.has('equipe:editar'),
     nome: String(user.user_metadata?.full_name || user.email || ''),
     cargo: dono ? 'Administrador total' : String((m?.cargos as unknown as { nome?: string } | null)?.nome ?? ''),

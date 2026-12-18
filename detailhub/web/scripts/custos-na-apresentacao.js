@@ -39,14 +39,14 @@
 
   // Centros na ordem fixa da empresa; centros lançados fora da lista entram depois (ex.: Marketing Comercial).
   function centros() {
-    const extras = [...new Set(PAGAR.map((p) => p.cat).filter((c) => c && !CATS_PAGAR.includes(c)))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const extras = [...new Set(dhPG().map((p) => p.cat).filter((c) => c && !CATS_PAGAR.includes(c)))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     return [...CATS_PAGAR, ...extras];
   }
   const corDe = (nome, ordem) => { const i = ordem.indexOf(nome); return i >= 0 && i < 8 ? `var(--cc${i})` : 'var(--faint)'; };
 
   function dados() {
     const per = S.f.periodo, ordem = centros();
-    const contas = PAGAR.filter((p) => noPeriodo(p.venc, per));
+    const contas = dhPG().filter((p) => noPeriodo(p.venc, per));
     const soma = new Map();
     for (const p of contas) soma.set(p.cat, (soma.get(p.cat) || 0) + (+p.valor || 0));
     let fatias = ordem.filter((c) => soma.get(c) > 0).map((c) => ({ nome: c, valor: soma.get(c), cor: corDe(c, ordem) }));
@@ -81,8 +81,8 @@
     const sel = S.f.cc && (S.f.cc === 'todos' || ordem.includes(S.f.cc)) ? S.f.cc : 'todos';
     const opcoes = [['todos', 'Todos os centros de custo'], ...ordem.map((c) => [c, c])];
     const filtro = `<select data-dhcc="1" style="width:auto;max-width:300px;flex:0 0 auto" aria-label="Filtrar por centro de custo">${opcoes.map(([v, n]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-    const cab = `<div class="card-h" style="flex-wrap:wrap;gap:10px"><div><h3>Gastos por centro de custo</h3><span class="faint" style="font-size:12.5px">${esc(nomePeriodo(S.f.periodo))} · contas a pagar por vencimento. Clique num centro para ver as contas dele.</span></div>${filtro}</div>`;
-    if (!total) return `<section class="card dh-cc">${cab}<div class="cc-vazio">Nenhuma conta a pagar neste período.</div></section>`;
+    const cab = `<div class="card-h" style="flex-wrap:wrap;gap:10px"><div><h3>Gastos por centro de custo</h3><span class="faint" style="font-size:12.5px">${esc(nomePeriodo(S.f.periodo))} · contas a pagar, saídas do caixa e custos do dia a dia. Clique num centro para ver os lançamentos dele.</span></div>${filtro}</div>`;
+    if (!total) return `<section class="card dh-cc">${cab}<div class="cc-vazio">Nenhum gasto lançado neste período.</div></section>`;
     const ranking = [...fatias].sort((a, b) => b.valor - a.valor), maior = ranking[0].valor;
     const lista = `<ol class="cc-lista">${ranking.map((f) => `<li><button class="cc-item" data-a="ccSel" data-c="${esc(f.nome)}" aria-pressed="${sel === f.nome}">
         <span class="cc-sw" style="background:${f.cor}"></span><span class="cc-nome">${esc(f.nome)}</span><span class="cc-val">${fmt(f.valor)}</span><span class="cc-pct">${pct(f.valor, total)}</span>

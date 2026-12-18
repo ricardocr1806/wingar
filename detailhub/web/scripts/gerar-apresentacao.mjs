@@ -104,7 +104,14 @@ const TROCAS = [
 ];`],
   ["  return 'Outros';\n}\nconst assinatura", "  return 'Escritório Central';\n}\nconst assinatura"],
   ["  const mat = cat('Materiais'), lucroB = liq-mat;\n  const desp = CATS_PAGAR.filter(c=>c!=='Materiais').map(c=>[c, cat(c)]);",
-   "  const mat = cat('CMV'), lucroB = liq-mat;\n  const desp = [...CATS_PAGAR, ...new Set(PAGAR.filter(p=>!CATS_PAGAR.includes(p.cat) && noPeriodo(p.venc, per)).map(p=>p.cat))].filter(c=>c!=='CMV').map(c=>[c, cat(c)]);"],
+   "  const mat = cat('CMV'), lucroB = liq-mat;\n  const desp = [...CATS_PAGAR, ...new Set(dhPG().filter(p=>!CATS_PAGAR.includes(p.cat) && noPeriodo(p.venc, per)).map(p=>p.cat))].filter(c=>c!=='CMV').map(c=>[c, cat(c)]);"],
+  // saídas do Caixa da empresa e Custos do dia a dia entram na DRE junto com as contas a pagar
+  ["  const cat = c => PAGAR.filter(p=>p.cat===c && noPeriodo(p.venc, per)).reduce((s,p)=>s+p.valor,0);",
+   "  const cat = c => dhPG().filter(p=>p.cat===c && noPeriodo(p.venc, per)).reduce((s,p)=>s+p.valor,0);"],
+  ["const gastosDe = p => PAGAR.filter(x=>noPeriodo(x.venc, p));",
+   "const dhPG = () => (window.dhGastosExtra ? PAGAR.concat(window.dhGastosExtra()) : PAGAR);\nconst gastosDe = p => dhPG().filter(x=>noPeriodo(x.venc, p));"],
+  ["${G.length ? `${G.length} conta${G.length===1?'':'s'} a pagar no período` : 'nenhuma conta a pagar lançada'}",
+   "${G.length ? `${G.length} lançamento${G.length===1?'':'s'} no período` : 'nenhum gasto lançado'}"],
   ["line('Materiais aplicados (PPF, películas, produtos)', mat, 'ind', true)", "line('CMV · custo da mercadoria vendida (PPF, películas, produtos)', mat, 'ind', true)"],
   ["validaLinha({desc:'', forn:'', cat:'Outros',", "validaLinha({desc:'', forn:'', cat:'Escritório Central',"],
   ['<label for="np-c">Categoria</label>', '<label for="np-c">Centro de custo</label>'],
@@ -145,7 +152,7 @@ function adaptar(html, extras = [], scriptsExtras = []) {
     if (!html.includes(de)) { console.warn('Aviso: trecho não encontrado na apresentação:', de.slice(0, 60)); continue; }
     html = todos ? html.split(de).join(para) : html.replace(de, para);
   }
-  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', 'tema-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
+  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'graficos-na-apresentacao.js', 'caixa-na-apresentacao.js', 'estoque-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'projecao-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', 'tema-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
   return html + `\n<script>\n${extra}\n</script>\n`;
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.html')) {

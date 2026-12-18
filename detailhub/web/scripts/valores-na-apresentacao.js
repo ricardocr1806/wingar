@@ -1,7 +1,7 @@
 // Campos de valor em reais: enquanto a pessoa digita, o valor já aparece formatado (ponto de milhar e vírgula
 // dos centavos), como no aplicativo do banco: digitar 200000 mostra 2.000,00. Também o campo "Valor total" da proposta.
 (function () {
-  const DINHEIRO = /^(i-desc|i-ent|b-frete|v\d+|il-x-\d+|np-x|ns-v|cat-v-\d+|dl-meta-.+|ed-x|dh-total)$/;
+  const DINHEIRO = /^(i-desc|i-ent|b-frete|v\d+|il-x-\d+|np-x|ns-v|cat-v-\d+|dl-meta-.+|ed-x|dh-total|dh-r-.+)$/;
   const ehDinheiro = (el) => el && el.tagName === 'INPUT' && DINHEIRO.test(el.id || '');
   const br = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

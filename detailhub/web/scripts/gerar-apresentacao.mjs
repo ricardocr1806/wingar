@@ -138,6 +138,10 @@ function renderNav(){`],
     $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">\${ico('engrenagem')} Configurações</button><form action="/sair" method="post" style="margin-top:8px"><button class="btn sm ghost" style="width:100%">Sair</button></form>\`;
     $('#who').innerHTML = \`<span class="av solid">\${ini(A.nome)}</span><div><b>\${esc(A.nome)}</b><span>\${esc(A.cargo)}</span></div>\`; }
   else if (window.DH_VITRINE) { const V = window.DH_VITRINE; $('#perfil').innerHTML = \`<button class="btn sm" data-a="cfgAbrir" style="width:100%;justify-content:center">\${ico('engrenagem')} Configurações</button>\`; $('#who').innerHTML = \`<span class="av solid">\${ini(V.nome)}</span><div><b>\${esc(V.nome)}</b><span>\${esc(V.cargo)}</span></div>\`; }`],
+  // Projeção das vendas logo abaixo do gráfico "Valor vendido por mês" (Comercial)
+  ['<div style="overflow-x:auto">${linhaMensal(vals)}</div>\n    <span class="faint" style="font-size:12px">Valor vendido por mês. Os pontos destacados são os meses do período escolhido.</span></section>', '<div style="overflow-x:auto">${linhaMensal(vals)}</div>\n    <span class="faint" style="font-size:12px">Valor vendido por mês. Os pontos destacados são os meses do período escolhido.</span>${window.dhProjecaoVendas ? window.dhProjecaoVendas(vals, base) : \'\'}</section>'],
+  // o último mês do gráfico não fica com o rótulo em cima do anterior
+  ['i%each===0||i===vals.length-1?', '(i===vals.length-1||(i%each===0&&vals.length-1-i>=Math.max(2,Math.ceil(each*0.7))))?'],
 ];
 // Só no sistema da Wingard: produtos atuais e colaboradores ativos
 const WINGARD = [
@@ -152,7 +156,7 @@ function adaptar(html, extras = [], scriptsExtras = []) {
     if (!html.includes(de)) { console.warn('Aviso: trecho não encontrado na apresentação:', de.slice(0, 60)); continue; }
     html = todos ? html.split(de).join(para) : html.replace(de, para);
   }
-  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'graficos-na-apresentacao.js', 'caixa-na-apresentacao.js', 'estoque-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'projecao-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', 'tema-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
+  const extra = ['config-na-apresentacao.js', 'pagar-na-apresentacao.js', 'graficos-na-apresentacao.js', 'caixa-na-apresentacao.js', 'estoque-na-apresentacao.js', 'sincronizar-na-apresentacao.js', 'dre-pdf-na-apresentacao.js', 'valores-na-apresentacao.js', 'custos-na-apresentacao.js', 'projecao-na-apresentacao.js', 'projecao-vendas-na-apresentacao.js', 'relogio-na-apresentacao.js', 'historico-na-apresentacao.js', 'datas-na-apresentacao.js', 'tema-na-apresentacao.js', ...scriptsExtras].map((f) => readFileSync(raiz + 'scripts/' + f, 'utf8')).join('\n');
   return html + `\n<script>\n${extra}\n</script>\n`;
 }
 if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.html')) {

@@ -2,7 +2,7 @@
 // - window.DHX guarda os lançamentos dessas telas (id -> dados). O sincronizador salva e traz do banco.
 // - window.dhG desenha os gráficos (rosca, barras e linhas) com a mesma paleta dos centros de custo.
 (function () {
-  window.DHX = window.DHX || { caixa: {}, variaveis: {}, estoque: {} };
+  window.DHX = window.DHX || { caixa: {}, variaveis: {}, estoque: {}, inteligencia: {} };
   const X = window.DHX;
   window.dhxLista = (col, filtro) => Object.entries(X[col] || {}).map(([id, d]) => ({ ...d, id })).filter((d) => !filtro || filtro(d));
   window.dhxSalvar = (col, id, dados) => { X[col][id] = dados; };

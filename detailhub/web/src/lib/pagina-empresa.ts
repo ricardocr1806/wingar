@@ -1,4 +1,7 @@
-import { APRESENTACAO } from '@/generated/apresentacao';
+import { APRESENTACAO, MODULOS } from '@/generated/apresentacao';
+
+// Módulos em teste: só as empresas listadas recebem (o script nem chega às outras).
+const MODULOS_DA_EMPRESA: Record<string, string[]> = { 'ricardo-teste': ['inteligencia'] };
 
 // Cada empresa abre o sistema com o próprio nome. A Wingard tem a versão dela (com o histórico);
 // toda empresa nova usa a versão padrão, sem dados de ninguém.
@@ -8,7 +11,10 @@ const limpo = (t: string) => t.replace(/[^\p{L}\p{N} .&()\-]/gu, '').replace(/\s
 const TEMA = `<script>try{var m=document.cookie.match(/(?:^|; )dh_tema=(light|dark)/);if(m)document.documentElement.setAttribute('data-theme',m[1])}catch(e){}</script>`;
 
 export function paginaDaEmpresa(slug: string, nome: string): string {
-  const h = pagina(slug, nome);
+  let h = pagina(slug, nome);
+  const extras = (MODULOS_DA_EMPRESA[slug] || []).map((m) => MODULOS[m]).filter(Boolean);
+  const fim = h.lastIndexOf('</body>');
+  if (extras.length && fim > 0) h = h.slice(0, fim) + extras.map((js) => `<script>\n${js}\n</script>`).join('') + h.slice(fim);
   return h.startsWith('<!doctype html><html lang="pt-BR"><head>') ? h.replace('<head>', '<head>' + TEMA) : h;
 }
 

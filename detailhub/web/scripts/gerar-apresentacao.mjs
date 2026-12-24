@@ -206,5 +206,7 @@ mkdirSync(raiz + 'src/generated', { recursive: true });
 // Versão desta publicação: as abas abertas comparam com a do servidor e se atualizam sozinhas.
 const VERSAO = new Date().toISOString();
 for (const k of Object.keys(paginas)) paginas[k] = paginas[k].replace('<!--DH_ACESSO-->', `<script>window.DH_VERSAO=${JSON.stringify(VERSAO)}</script><!--DH_ACESSO-->`);
-writeFileSync(raiz + 'src/generated/apresentacao.ts', `// Gerado por scripts/gerar-apresentacao.mjs. Não editar.\nexport const VERSAO = ${JSON.stringify(VERSAO)};\nexport const APRESENTACAO: Record<string, string> = ${JSON.stringify(paginas)};\n`);
+// Módulos liberados só para algumas empresas (o servidor coloca o script na página delas; as outras não recebem nada).
+const MODULOS = { inteligencia: readFileSync(raiz + 'scripts/inteligencia-na-apresentacao.js', 'utf8').split('</script').join('<\\/script') };
+writeFileSync(raiz + 'src/generated/apresentacao.ts', `// Gerado por scripts/gerar-apresentacao.mjs. Não editar.\nexport const VERSAO = ${JSON.stringify(VERSAO)};\nexport const APRESENTACAO: Record<string, string> = ${JSON.stringify(paginas)};\nexport const MODULOS: Record<string, string> = ${JSON.stringify(MODULOS)};\n`);
 console.log('Apresentações:', Object.keys(paginas).join(', ') || 'nenhuma');

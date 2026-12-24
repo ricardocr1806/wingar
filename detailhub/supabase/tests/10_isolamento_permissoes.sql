@@ -282,6 +282,19 @@ reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set rol
 select teste.ok((select count(*) from public.registros where colecao in ('caixa','variaveis','estoque')) = 0, 'outra empresa não vê o caixa da Wingard');
 reset role;
 
+-- ============ inteligência de mercado (só administrador)
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'inteligencia', 'acao-1', '{"status":"fazendo"}');
+select teste.ok((select count(*) from public.registros where colecao = 'inteligencia') = 1, 'administrador salva o plano de ações');
+reset role; select set_config('request.jwt.claim.sub', :'fin_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'inteligencia') = 1, 'gerente que administra a equipe vê o plano de ações');
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'inteligencia') = 0, 'vendedor não vê a inteligência de mercado');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'inteligencia', 'acao-2', '{}'), 'vendedor não altera o plano de ações');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'inteligencia') = 0, 'outra empresa não vê o plano de ações');
+reset role;
+
 -- ============ backup
 reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
 select teste.erro('select public.backup_completo()', 'usuário do sistema não consegue baixar a cópia do banco');

@@ -295,6 +295,17 @@ reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set rol
 select teste.ok((select count(*) from public.registros where colecao = 'inteligencia') = 0, 'outra empresa não vê o plano de ações');
 reset role;
 
+-- ============ performance do digital (só administrador)
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'performance', 'pm-2026-12-01-x', '{"tipo":"metrica","gasto":30}');
+select teste.ok((select count(*) from public.registros where colecao = 'performance') = 1, 'administrador importa as métricas dos anúncios');
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'performance') = 0, 'vendedor não vê a performance dos anúncios');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'performance', 'pt-1', '{}'), 'vendedor não registra lead na performance');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'performance') = 0, 'outra empresa não vê a performance dos anúncios');
+reset role;
+
 -- ============ backup
 reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
 select teste.erro('select public.backup_completo()', 'usuário do sistema não consegue baixar a cópia do banco');

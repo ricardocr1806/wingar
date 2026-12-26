@@ -76,6 +76,40 @@
     .pf-ciclo div{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;line-height:1.45;background:var(--surface)}
     .pf-ciclo div b{display:block;font-size:14px;margin-bottom:4px;color:var(--acc)}
     .pf-pre{width:100%;min-height:300px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+    .pf-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;margin-bottom:18px}
+    .pf-k{border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px;background:var(--surface);display:flex;flex-direction:column;gap:4px;min-width:0}
+    .pf-k .k{font-size:12.5px;color:var(--muted);font-weight:600}
+    .pf-k .v{font:800 25px/1.15 var(--f-body);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+    .pf-k .d{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+    .pf-k .d b{font-weight:700}
+    .pf-k .d.bom b{color:var(--ok)} .pf-k .d.ruim b{color:var(--bad)}
+    .pf-k svg{width:100%;height:38px;display:block;margin-top:4px;overflow:visible}
+    .pf-k svg path.l{fill:none;stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+    .pf-k svg path.a{fill:color-mix(in srgb,var(--acc) 14%,transparent);stroke:none}
+    .pf-k svg rect{fill:transparent}
+    .pf-k svg rect:hover{fill:color-mix(in srgb,var(--fg) 8%,transparent)}
+    @media (max-width:640px){ .pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .pf-k{padding:11px 11px 8px} .pf-k .v{font-size:19px} .pf-k .d{font-size:11px;flex-wrap:wrap} .pf-k svg{height:30px} }
+    .pf-mov{display:flex;flex-direction:column;gap:2px}
+    .pf-mov > div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+    .pf-mov .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+    .pf-mov .ic svg{width:15px;height:15px}
+    .pf-mov .sobe .ic{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+    .pf-mov .desce .ic{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+    .pf-mov .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pf-mov .nm span{display:block;font-size:12px;color:var(--muted)}
+    .pf-mov .pc{font-weight:800;font-variant-numeric:tabular-nums}
+    .pf-mov .sobe .pc{color:var(--ok)} .pf-mov .desce .pc{color:var(--bad)}
+    .pf-conv{display:flex;flex-direction:column;gap:10px}
+    .pf-conv > div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 62px;gap:10px;align-items:center;font-size:13.5px}
+    .pf-conv .nm{display:flex;gap:8px;align-items:center;min-width:0}
+    .pf-conv .nm i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+    .pf-conv .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pf-conv .br{height:10px;border-radius:5px;background:var(--surface-3);overflow:hidden}
+    .pf-conv .br b{display:block;height:100%;border-radius:5px;background:var(--acc)}
+    .pf-conv .vl{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+    .pf-rosca .gx-rosca{grid-template-columns:minmax(0,1fr);gap:16px}
+    .pf-rosca .gx-nome{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .pf-prio{display:inline-block;margin-left:6px;vertical-align:2px}
     .pf-cam{display:flex;flex-direction:column;gap:8px}
     .pf-cam div{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;border-bottom:1px solid var(--line);padding-bottom:8px;flex-wrap:wrap}
     .pf-cam .seta{color:var(--acc);font-weight:800;margin:0 4px}
@@ -165,6 +199,9 @@
   }
 
   // ======================= leitura dos dados =======================
+  const temReal = () => Object.values(DHX.performance || {}).some((x) => x && x.tipo === 'metrica');
+  // Sem dados próprios, a tela abre com o exemplo (com a faixa avisando). Quem clicar em "Voltar aos meus dados" decide.
+  const auto = () => { if (S.pfEscolha == null) S.pfDemo = !temReal(); };
   const fonte = () => (S.pfDemo ? demo().dados : DHX.performance);
   // Anúncios marcados como teste interno ficam fora de todas as contas (limpar antes de calcular).
   const ignorados = () => new Set((((S.pfDemo ? demo().dados : DHX.performance).cfg || {}).ignorar) || []);
@@ -199,21 +236,21 @@
     const porPessoa = new Map();
     lista('toque').forEach((t) => { const k = chaveTel(t.tel, t.nome); if (!k || !t.data) return; if (!porPessoa.has(k)) porPessoa.set(k, []); porPessoa.get(k).push(t); });
     porPessoa.forEach((l) => l.sort((a, b) => (a.data < b.data ? -1 : 1)));
-    const ad = {}, caminhos = {}; let vendas = 0, receita = 0;
+    const ad = {}, caminhos = {}, porDia = {}; let vendas = 0, receita = 0;
     const de = (nome) => (ad[nome] = ad[nome] || { v1: 0, r1: 0, vU: 0, rU: 0, vL: 0, rL: 0, ps: new Set() });
     porPessoa.forEach((l, k) => l.forEach((t) => { if (t.data >= ini && t.data <= fim) de(t.anuncio).ps.add(k); }));
     vendasCRM().forEach((v) => {
       if (v.data < ini || v.data > fim) return;
       const l = (porPessoa.get(v.chave) || []).filter((t) => t.data <= v.data && t.data >= dia(v.data, -180));
       if (!l.length) return;
-      vendas++; receita += v.valor;
+      vendas++; receita += v.valor; const pd = (porDia[v.data] = porDia[v.data] || { n: 0, r: 0 }); pd.n++; pd.r += v.valor;
       const p = de(l[0].anuncio), u = de(l[l.length - 1].anuncio), dist = [...new Set(l.map((t) => t.anuncio))];
       p.v1++; p.r1 += v.valor; u.vU++; u.rU += v.valor;
       dist.forEach((n) => { const x = de(n); x.vL += 1 / dist.length; x.rL += v.valor / dist.length; });
       const cam = dist.slice(0, 3).join('  →  ');
       caminhos[cam] = caminhos[cam] || { cam: dist.slice(0, 3), n: 0, r: 0 }; caminhos[cam].n++; caminhos[cam].r += v.valor;
     });
-    return { ad, vendas, receita, caminhos: Object.values(caminhos).sort((a, b) => b.n - a.n), pessoas: porPessoa.size };
+    return { ad, vendas, receita, porDia, caminhos: Object.values(caminhos).sort((a, b) => b.n - a.n), pessoas: porPessoa.size };
   }
 
   function periodo() {
@@ -326,11 +363,11 @@
     const pessoas = new Map();
     lista('toque').forEach((t) => { if (t.data < ini || t.data > fim) return; const k = chaveTel(t.tel, t.nome); if (!k) return; const v = pessoas.get(k); if (!v || t.data < v.d) pessoas.set(k, { d: t.data, ad: t.anuncio }); });
     const porK = new Map(); crm().forEach((c) => { if (!porK.has(c.chave)) porK.set(c.chave, []); porK.get(c.chave).push(c); });
-    const r = { pessoas: pessoas.size, chegou: 0, qual: 0, orc: 0, venda: 0, porAd: {} };
+    const r = { pessoas: pessoas.size, chegou: 0, qual: 0, orc: 0, venda: 0, porAd: {}, porDia: {} };
     pessoas.forEach((v, k) => {
       const a = (r.porAd[v.ad] = r.porAd[v.ad] || { n: 0, q: 0 }); a.n++;
       const l = (porK.get(k) || []).filter((c) => c.data >= dia(v.d, -3)); if (!l.length) return;
-      r.chegou++;
+      r.chegou++; r.porDia[v.d] = (r.porDia[v.d] || 0) + 1;
       const q = l.some((c) => c.status === 'Ganho' || (c.etapa && !['1º Contato', 'Sem veículo'].includes(c.etapa)));
       if (q) { r.qual++; a.q++; }
       if (l.some((c) => c.valor > 0)) r.orc++;
@@ -430,6 +467,29 @@
     </svg>`;
   }
 
+  // Cor de cada anúncio: segue o anúncio (ordem fixa pelo gasto em todo o histórico), não o ranking do período.
+  function coresAds() {
+    const g = {}; lista('metrica').forEach((x) => { g[x.anuncio] = (g[x.anuncio] || 0) + (+x.gasto || 0); });
+    const ordem = Object.keys(g).sort((a, b) => g[b] - g[a] || (a < b ? -1 : 1)), m = {};
+    ordem.forEach((n, i) => { m[n] = i < 6 ? dhG.cor(i) : null; });
+    return m;
+  }
+  const curto = (nome) => { const t = String(nome || '').split(' · '); return t.length > 1 ? t.slice(1).join(' · ') : String(nome || ''); };
+  // Minigráfico do cartão: linha de 2px com área clara; passar o mouse mostra o dia.
+  function spark(vals, rot, fx) {
+    const ok = vals.map((v) => (v == null || !isFinite(v) ? null : v)), xs = ok.filter((v) => v != null);
+    if (xs.length < 2) return '<svg viewBox="0 0 200 40" aria-hidden="true"></svg>';
+    const mn = Math.min(...xs), mx = Math.max(...xs), n = ok.length, X = (i) => (n === 1 ? 100 : (i / (n - 1)) * 200), Y = (v) => 36 - (mx === mn ? 16 : ((v - mn) / (mx - mn)) * 32);
+    let d = '', ab = false, a0 = null, ult = 0; ok.forEach((v, i) => { if (v == null) { ab = false; return; } d += (ab ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' '; if (a0 == null) a0 = i; ult = i; ab = true; });
+    const area = `M${X(a0).toFixed(1)} 40 ` + ok.map((v, i) => (v == null ? '' : `L${X(i).toFixed(1)} ${Y(v).toFixed(1)} `)).join('') + `L${X(ult).toFixed(1)} 40 Z`;
+    const w = 200 / n;
+    return `<svg viewBox="0 0 200 40" preserveAspectRatio="none" role="img" aria-label="Por dia"><path class="a" d="${area}"/><path class="l" d="${d}"/>${ok.map((v, i) => `<rect x="${(X(i) - w / 2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="40"><title>${rot[i]}: ${v == null ? '—' : fx(v)}</title></rect>`).join('')}</svg>`;
+  }
+  const kpiCard = (k, v, a, b, bom, vals, rot, fx) => {
+    const ch = b ? a / b - 1 : null, cls = ch == null || Math.abs(ch) < 0.005 || !bom ? '' : ch * bom > 0 ? 'bom' : 'ruim';
+    return `<div class="pf-k"><span class="k">${k}</span><span class="v">${v}</span><span class="d ${cls}">${ch == null ? 'sem período anterior' : `<b>${ch >= 0 ? '↑' : '↓'} ${var_(Math.abs(ch)).replace('+', '')}</b> vs ${S.f.pfJan || 30} dias antes`}</span>${spark(vals, rot, fx)}</div>`;
+  };
+
   // ======================= partes comuns da tela =======================
   const topo = () => `<div class="filters" style="margin-bottom:14px;gap:10px;flex-wrap:wrap;align-items:center">
       ${dhG.seg(String(S.f.pfJan || 30), [['7', '7 dias'], ['14', '14 dias'], ['30', '30 dias'], ['90', '90 dias']], 'pfJan')}
@@ -446,7 +506,8 @@
         <button class="btn ghost" data-a="pfIr" data-v="pfGuia">Como montar</button></div></div></section>`;
   ACT.pfIr = (x) => go('performance', x.dataset.v);
   const dir = () => (pode() ? `<button class="btn sm ghost" data-a="pfDemo" data-k="${S.pfDemo ? 0 : 1}">${S.pfDemo ? 'Sair do exemplo' : 'Ver com dados de exemplo'}</button>` : '');
-  ACT.pfDemo = (x) => { S.pfDemo = x.dataset.k === '1'; render(); };
+  ACT.pfDemo = (x) => { S.pfDemo = x.dataset.k === '1'; S.pfEscolha = true; render(); };
+  ACT.pfMed = (x) => { S.f.pfMed = x.dataset.k; render(); };
   ACT.pfJan = (x) => { S.f.pfJan = x.dataset.k; render(); };
   ACT.pfModelo = (x) => { S.f.pfModelo = x.dataset.k; render(); };
 
@@ -459,6 +520,7 @@
 
   // ======================= VISÃO GERAL =======================
   VIEWS.pfVisao = () => {
+    auto();
     const Z = analisar();
     const cab = head('Performance do digital', 'Tudo o que vem dos anúncios: quanto custou, quem trouxe, o que vendeu. O dia de hoje nunca entra na conta.', dir());
     if (!Z.temDados) return cab + faixaDemo() + vazio('Aqui aparecem o investimento, o custo por lead, as vendas que vieram dos anúncios e o retorno (ROAS).');
@@ -498,23 +560,70 @@
       ['CTR em 7 dias', 'Queda de 20% ou mais', 'Fadiga do anúncio'],
       ['Leads do Gerenciador ÷ registrados', leadsR ? `Passar de 1,5 (hoje ${x2(div(T.leads, leadsR))})` : 'Começar a registrar', 'Rastreio quebrado'],
     ];
-    const fc = Z.fc, tr = tendencia(Z), ds = diasSemana(Z);
+    const fc = Z.fc, tr = tendencia(Z), ds = diasSemana(Z), G = dhG, CA = coresAds();
+    const rot = dias.map(ddmm), dd = (k) => dias.map((d) => (porDia[d] || {})[k] || 0);
+    Z.rows.forEach((x) => { const t = porDia[x.data]; t.imp = (t.imp || 0) + (+x.imp || 0); t.cli = (t.cli || 0) + (+x.cli || 0); });
+    const roas7 = dias.map((d, i) => { let g = 0, r = 0; for (let k = Math.max(0, i - 6); k <= i; k++) { g += (porDia[dias[k]] || {}).g || 0; r += (Z.at.porDia[dias[k]] || {}).r || 0; } return g ? r / g : null; });
+    const kpis = [
+      kpiCard('Investimento', fmt(T.gasto), T.gasto, Ta.gasto, 0, dd('g'), rot, fmt),
+      kpiCard('Impressões', n0(T.imp), T.imp, Ta.imp, 1, dd('imp'), rot, n0),
+      kpiCard('Cliques no link', n0(T.cli), T.cli, Ta.cli, 1, dd('cli'), rot, n0),
+      kpiCard('Leads', n0(T.leads), T.leads, Ta.leads, 1, dd('l'), rot, n0),
+      kpiCard('Leads no CRM', n0(fc.chegou), fc.chegou, Z.fcA.chegou, 1, dias.map((d) => fc.porDia[d] || 0), rot, n0),
+      kpiCard('Vendas rastreadas', n0(Z.at.vendas), Z.at.vendas, Z.atA.vendas, 1, dias.map((d) => (Z.at.porDia[d] || {}).n || 0), rot, n0),
+      kpiCard('Custo por lead', T.leads ? fmt(T.cpl) : '—', T.cpl, Ta.cpl, -1, cpl7, rot, fmt),
+      kpiCard('ROAS', roas ? x2(roas) : '—', roas, roasA, 1, roas7, rot, x2),
+    ].join('');
+    // Por dia, empilhado por anúncio (os 6 de sempre com cor própria; o resto em "Outros")
+    const med = S.f.pfMed || 'leads', campo = { leads: 'leads', gasto: 'gasto', cli: 'cli' }[med] || 'leads';
+    const noPer = [...new Set(Z.rows.map((x) => x.anuncio))], comCor = Object.keys(CA).filter((n) => CA[n] && noPer.includes(n));
+    const serie = (filtro) => dias.map((d) => Z.rows.filter((x) => x.data === d && filtro(x.anuncio)).reduce((t, x) => t + (+x[campo] || 0), 0));
+    const series = comCor.map((n) => ({ nome: curto(n), cor: CA[n], valores: serie((a) => a === n) }));
+    if (noPer.some((n) => !CA[n])) series.push({ nome: 'Outros', cor: 'var(--faint)', valores: serie((a) => !CA[a]) });
+    const fV = med === 'gasto' ? fmt : n0, fE = med === 'gasto' ? undefined : (v) => n0(v);
+    const fat = (k) => { const L = Z.ads.filter((a) => a[k] > 0), F = L.filter((a) => CA[a.nome]).sort((a, b) => (Object.keys(CA).indexOf(a.nome) - Object.keys(CA).indexOf(b.nome))).map((a) => ({ nome: curto(a.nome), valor: a[k], cor: CA[a.nome] })), o = L.filter((a) => !CA[a.nome]).reduce((t, a) => t + a[k], 0); if (o > 0) F.push({ nome: 'Outros', valor: o, cor: 'var(--faint)' }); return F; };
+    const cres = Z.ads.filter((a) => a.ult7.leads + a.ant7.leads >= 4).map((a) => ({ a, de: a.ant7.leads, para: a.ult7.leads, ch: a.ant7.leads ? a.ult7.leads / a.ant7.leads - 1 : 1 }));
+    const sobem = cres.filter((x) => x.ch >= 0.1).sort((x, y) => y.ch - x.ch).slice(0, 3), descem = cres.filter((x) => x.ch <= -0.1).sort((x, y) => x.ch - y.ch).slice(0, 3);
+    const conv = Z.ads.filter((a) => a.cli >= 50).sort((a, b) => b.lpc - a.lpc).slice(0, 6), maxC = Math.max(0.0001, ...conv.map((a) => a.lpc));
+    const cvrDia = dias.map((d) => { const t = porDia[d]; return t && t.cli ? t.l / t.cli : null; });
     return cab + faixaDemo() + topo() + cedo() + `
+    <div class="pf-kpis dhx">${kpis}</div>
+    <section class="card dhx"><div class="card-h" style="flex-wrap:wrap;gap:10px"><div><h3>Por dia, por anúncio</h3><span class="faint" style="font-size:12.5px">Cada cor é sempre o mesmo anúncio, em todos os gráficos</span></div>
+      ${G.seg(med, [['leads', 'Leads'], ['gasto', 'Investimento'], ['cli', 'Cliques']], 'pfMed')}</div>
+      ${G.legenda(series.map((x) => [x.nome, x.cor]))}
+      <div class="gx-scroll" style="margin-top:10px">${G.barras({ rotulos: rot, series, pilha: true, fmtEixo: fE, fmtV: fV })}</div></section>
+    <section class="card dhx"><div class="card-h"><div><h3>Maiores oportunidades</h3><span class="faint" style="font-size:12.5px">O que houve, por que importa e o que fazer</span></div></div>
+      ${ach.length ? `<div class="pf-achados">${ach.map((x, i) => `<div class="pf-achado"><span class="nn">${i + 1}</span><div><h4>${esc(x.t)}<span class="pf-prio">${chip(x.s >= 70 ? 'bad' : 'warn', x.s >= 70 ? 'Prioridade alta' : 'Prioridade média')}</span></h4><dl><dt>O que houve</dt><dd>${esc(x.o)}</dd><dt>Por que importa</dt><dd>${esc(x.p)}</dd><dt>O que fazer</dt><dd><b>${esc(x.a)}</b>${x.ok ? ' ' + chip('warn', 'precisa do seu OK') : ''}</dd></dl></div></div>`).join('')}</div>` : '<div class="empty">Nada fora do normal neste período. Siga o plano de 7 dias.</div>'}
+    </section>
+    <div class="grid g2">
+      <section class="card dhx pf-rosca"><div class="card-h"><div><h3>Investimento por anúncio</h3></div></div>${G.rosca(fat('gasto'), { titulo: 'Investido', fmtV: fmt })}</section>
+      <section class="card dhx pf-rosca"><div class="card-h"><div><h3>Leads por anúncio</h3></div></div>${G.rosca(fat('leads'), { titulo: 'Leads', fmtV: n0, vazio: 'Sem leads no período.' })}</section>
+    </div>
+    <div class="grid g2">
+      <section class="card dhx pf-rosca"><div class="card-h"><div><h3>Vendas pelo anúncio de entrada</h3><span class="faint" style="font-size:12.5px">O anúncio que trouxe a pessoa pela primeira vez</span></div></div>${G.rosca(fat('r1'), { titulo: 'Receita', fmtV: fmt, vazio: 'Nenhuma venda rastreada no período.' })}</section>
+      <section class="card dhx pf-rosca"><div class="card-h"><div><h3>Vendas pelo último anúncio</h3><span class="faint" style="font-size:12.5px">O que a plataforma mostra. Compare com o lado: quem some aqui e aparece lá abre a porta</span></div></div>${G.rosca(fat('rU'), { titulo: 'Receita', fmtV: fmt, vazio: 'Nenhuma venda rastreada no período.' })}</section>
+    </div>
+    <div class="grid g2">
+      <section class="card dhx"><div class="card-h"><div><h3>Quem cresceu e quem caiu</h3><span class="faint" style="font-size:12.5px">Leads dos últimos 7 dias contra os 7 anteriores</span></div></div>
+        ${sobem.length || descem.length ? `<div class="pf-mov">${[...sobem.map((x) => ['sobe', x]), ...descem.map((x) => ['desce', x])].map(([c, x]) => `<div class="${c}"><span class="ic">${ico(c === 'sobe' ? 'up' : 'down')}</span><span class="nm">${esc(curto(x.a.nome))}<span>${n0(x.de)} → ${n0(x.para)} leads</span></span><span class="pc">${x.ch >= 0 ? '+' : '−'}${pc(Math.abs(x.ch), 0)}</span></div>`).join('')}</div>` : '<div class="empty">Ninguém mudou mais de 10% na semana.</div>'}</section>
+      <section class="card dhx"><div class="card-h"><div><h3>Quem mais converte</h3><span class="faint" style="font-size:12.5px">De cada 100 cliques, quantos viram lead (mínimo de 50 cliques)</span></div></div>
+        ${conv.length ? `<div class="pf-conv">${conv.map((a) => `<div title="${esc(a.nome)}: ${pc(a.lpc, 1)} dos cliques viram lead · CPL ${a.leads ? fmt(a.cpl) : '—'}"><span class="nm"><i style="background:${CA[a.nome] || 'var(--faint)'}"></i><span>${esc(curto(a.nome))}</span></span><span class="br"><b style="width:${(a.lpc / maxC * 100).toFixed(1)}%"></b></span><span class="vl">${pc(a.lpc, 1)}</span></div>`).join('')}</div>` : '<div class="empty">Ainda poucos cliques por anúncio.</div>'}</section>
+    </div>
+    <div class="grid g2">
+      <section class="card dhx"><div class="card-h"><div><h3>Conversão por dia</h3><span class="faint" style="font-size:12.5px">Cliques que viraram lead</span></div></div><div style="overflow-x:auto">${grafico('l', rot, cvrDia, (v, eixo) => (eixo ? n0(v * 100) + '%' : pc(v, 1)), 'Conversão por dia')}</div></section>
+      <section class="card dhx"><div class="card-h"><div><h3>Custo por lead</h3><span class="faint" style="font-size:12.5px">Média dos últimos 7 dias, para tirar o sobe e desce diário</span></div></div><div style="overflow-x:auto">${grafico('l', rot, cpl7, (v, eixo) => (eixo ? 'R$ ' + n0(v) : fmt(v)), 'Custo por lead')}</div></section>
+    </div>
     <section class="card dhx"><div class="card-h"><div><h3>Resumo do período</h3><span class="faint" style="font-size:12.5px">Tendência: <b>${tend}</b></span></div></div>
       <p class="pf-veredito">Nos últimos ${Z.P.n} dias, <b>${fmt(T.gasto)}</b> em anúncios trouxeram <b>${n0(T.leads)} leads</b>${T.leads ? ` a <b>${fmt(T.cpl)}</b> cada` : ''}${dCpl != null && T.leads ? ` (${dCpl < 0 ? 'mais barato' : 'mais caro'} ${var_(Math.abs(dCpl)).replace('+', '')} que no período anterior)` : ''}${Z.at.vendas ? ` e <b>${n0(Z.at.vendas)} vendas rastreadas</b> que somam <b>${fmt(rec)}</b>: cada R$ 1 investido voltou <b>R$ ${x2(roas)}</b>` : Z.at.pessoas ? ', ainda sem venda rastreada no período' : ''}.</p>
       ${T.nd < 7 ? `<div class="it-aviso" style="margin-top:10px">Só ${T.nd} dia(s) com dados: menos de 7 dias é ruído. Use para acompanhar, não para decidir.</div>` : ''}
     </section>
-    <section class="card dhx"><div class="card-h"><div><h3>Métricas da conta</h3><span class="faint" style="font-size:12.5px">Comparadas com o período anterior, do mesmo tamanho. A régua é o histórico da própria conta.</span></div></div>
+    <section class="card dhx"><div class="card-h"><div><h3>Todas as métricas</h3><span class="faint" style="font-size:12.5px">Comparadas com o período anterior, do mesmo tamanho. A régua é o histórico da própria conta.</span></div></div>
       <div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Métrica</th><th class="n">Atual</th><th class="n">Anterior</th><th class="n">Variação</th><th>Situação</th></tr></thead><tbody>
       ${M.map(([n, a, b, va, vb, bom]) => { const [k, t] = situacao(va, vb, bom); return `<tr><td>${n}</td><td class="n"><b>${a}</b></td><td class="n">${b}</td><td class="n">${vb ? var_(va / vb - 1) : '—'}</td><td>${chip(k, t)}</td></tr>`; }).join('')}
       </tbody></table></div>
       ${Z.pago != null ? `<div class="it-aviso" style="margin:10px 0">Conferência com a fatura: Gerenciador ${fmt(T.gasto)} · Contas a pagar (anúncios) ${fmt(Z.pago)} · diferença ${var_(div(T.gasto, Z.pago) - 1)}${Math.abs(div(T.gasto, Z.pago) - 1) > 0.15 ? ' <b style="color:var(--bad)">— não bate, conferir</b>' : ' — ok'}.</div>` : ''}
       <span class="faint" style="font-size:12px">Vendas e receita rastreadas: vendas ganhas no sistema de pessoas que passaram por algum anúncio nos 180 dias antes de comprar (cruzado pelo telefone).${crm != null ? ` No CRM, ${n0(crm)} atendimento(s) do período têm origem Instagram, Google ou Lead.` : ''}</span>
     </section>
-    <div class="grid g2">
-      <section class="card dhx"><div class="card-h"><div><h3>Leads por dia</h3></div></div><div style="overflow-x:auto">${grafico('b', dias.map(ddmm), dias.map((d) => (porDia[d] || {}).l || 0), (v) => n0(v), 'Leads por dia')}</div></section>
-      <section class="card dhx"><div class="card-h"><div><h3>Custo por lead</h3><span class="faint" style="font-size:12.5px">Média dos últimos 7 dias, para tirar o sobe e desce diário</span></div></div><div style="overflow-x:auto">${grafico('l', dias.map(ddmm), cpl7, (v, eixo) => (eixo ? 'R$ ' + n0(v) : fmt(v)), 'Custo por lead')}</div></section>
-    </div>
     <section class="card dhx"><div class="card-h"><div><h3>Do anúncio à venda</h3><span class="faint" style="font-size:12.5px">O CPL nunca aparece sozinho: ao lado vai o custo de cada etapa do CRM (cruzado pelo telefone)</span></div></div>
       ${fc.pessoas ? `<div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Etapa</th><th class="n">Pessoas</th><th class="n">Passam</th><th class="n">Custo por pessoa</th><th class="n">Anterior</th></tr></thead><tbody>
         ${[['Leads (Gerenciador)', T.leads, null, Ta.gasto && Ta.leads ? div(Ta.gasto, Ta.leads) : 0], ['Registrados com o anúncio', fc.pessoas, div(fc.pessoas, T.leads), div(Ta.gasto, Z.fcA.pessoas)], ['Chegaram ao CRM', fc.chegou, div(fc.chegou, fc.pessoas), div(Ta.gasto, Z.fcA.chegou)], ['Lead qualificado (passou do 1º contato)', fc.qual, div(fc.qual, fc.chegou), div(Ta.gasto, Z.fcA.qual)], ['Receberam orçamento', fc.orc, div(fc.orc, fc.chegou), div(Ta.gasto, Z.fcA.orc)], ['Compraram (até hoje)', fc.venda, div(fc.venda, fc.chegou), div(Ta.gasto, Z.fcA.venda)]]
@@ -546,9 +655,6 @@
         <div><b style="font-size:13.5px">Os ${oit.k} que puxam para baixo</b><p style="margin:4px 0 8px;font-size:13.5px">gastaram <b>${fmt(oit.gF)}</b> para <b>${n0(oit.lF)}</b> leads. Sem eles, o CPL iria de ${fmt(oit.cplAntes)} para <b>${fmt(oit.cplDepois)}</b>.</p>
           <ul class="it-lista">${oit.fundo.map((a) => `<li><span class="ic" style="background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)">${ico('down')}</span><span><b>${esc(a.nome)}</b><span class="faint" style="font-size:12.5px">${n0(a.leads)} leads · CPL ${a.leads ? fmt(a.cpl) : '—'} · ${fmt(a.gasto)}${a.v1 ? ` · <b style="color:var(--ok)">${n0(a.v1)} venda(s) começaram nele: não cortar</b>` : ''}</span></span></li>`).join('')}</ul></div>
       </div></section>` : ''}
-    <section class="card dhx"><div class="card-h"><div><h3>Os 3 achados do período</h3><span class="faint" style="font-size:12.5px">O que houve, por que importa e o que fazer</span></div></div>
-      ${ach.length ? `<div class="pf-achados">${ach.map((x, i) => `<div class="pf-achado"><span class="nn">${i + 1}</span><div><h4>${esc(x.t)}</h4><dl><dt>O que houve</dt><dd>${esc(x.o)}</dd><dt>Por que importa</dt><dd>${esc(x.p)}</dd><dt>O que fazer</dt><dd><b>${esc(x.a)}</b>${x.ok ? ' ' + chip('warn', 'precisa do seu OK') : ''}</dd></dl></div></div>`).join('')}</div>` : '<div class="empty">Nada fora do normal neste período. Siga o plano de 7 dias.</div>'}
-    </section>
     <div class="grid g2">
       <section class="card dhx"><div class="card-h"><div><h3>Plano dos próximos 7 dias</h3></div></div>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quando</th><th>O que fazer</th><th>Para quê</th></tr></thead><tbody>${plano(Z, ach, pt).map(([d, a, i]) => `<tr><td style="white-space:nowrap"><b>${d}</b></td><td>${esc(a)}</td><td class="faint">${esc(i)}</td></tr>`).join('')}</tbody></table></div></section>
@@ -559,6 +665,7 @@
 
   // ======================= ANÚNCIOS E ATRIBUIÇÃO =======================
   VIEWS.pfAnuncios = () => {
+    auto();
     const Z = analisar(), m = S.f.pfModelo || 'primeiro';
     const cab = head('Anúncios e atribuição', 'Qual anúncio trouxe a pessoa e qual fechou a venda. Um anúncio pode trazer o cliente e outro levar o crédito: aqui os dois aparecem.', dir());
     if (!Z.temDados) return cab + faixaDemo() + vazio('Aqui aparece, anúncio por anúncio, quantas vendas começaram nele e quantas fecharam nele.');
@@ -603,6 +710,7 @@
 
   // ======================= GANCHO, CORPO E CTA =======================
   VIEWS.pfCriativos = () => {
+    auto();
     const Z = analisar();
     const cab = head('Gancho, corpo e CTA', 'Cada parte do anúncio medida em porcentagem, para montar o Frankenstein: o melhor gancho com o melhor corpo e a melhor chamada.', dir() + ` <button class="btn sm" data-a="pfBriefing">${ico('doc')}Briefing para o Claude</button>`);
     if (!Z.temDados) return cab + faixaDemo() + vazio('Com os anúncios nomeados no padrão G##_C##_A##, aqui aparece qual gancho, corpo e CTA funcionam melhor.');
@@ -786,6 +894,7 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
   }
 
   VIEWS.pfDados = () => {
+    if (S.pfEscolha == null) S.pfDemo = false; // importar é sempre com os dados de verdade
     const met = Object.values(DHX.performance).filter((x) => x && x.tipo === 'metrica'), toq = Object.values(DHX.performance).filter((x) => x && x.tipo === 'toque');
     const dm = met.map((x) => x.data).sort(), dt = toq.map((x) => x.data).sort(), pv = S.pfPrev;
     const ads = [...new Set(met.map((x) => x.anuncio))].sort();
@@ -865,6 +974,7 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
         <dt>Ponto cego</dt><dd>${esc(r.cego)}${r.naoLido && r.naoLido.length ? `<br><span class="faint" style="font-size:12.5px">Também não lido: ${r.naoLido.map(esc).join(' ')}</span>` : ''}</dd>
         ${ant ? `<dt>Desde o anterior</dt><dd>CPL ${fmt(ant.kpi.cpl)} → <b>${fmt(r.kpi.cpl)}</b> (${var_(div(r.kpi.cpl, ant.kpi.cpl) - 1)}) · leads ${n0(ant.kpi.leads)} → <b>${n0(r.kpi.leads)}</b> · vendas ${n0(ant.kpi.vendas)} → <b>${n0(r.kpi.vendas)}</b></dd>` : ''}</dl></div></article>`;
   VIEWS.pfRelatorios = () => {
+    auto();
     const Z = analisar(), cab = head('Relatórios', 'O formato do analista: veredito em uma ou duas frases, até 3 números, até 3 ações (marcando o que precisa do seu OK) e um ponto cego para medir na próxima leitura.', dir());
     if (!Z.temDados) return cab + faixaDemo() + vazio('Aqui ficam os relatórios do dia, da semana e do mês, para comparar uma leitura com a outra.');
     const ag = montarRelatorio(), salvos = Object.values(fonte()).filter((x) => x && x.tipo === 'relatorio').sort((a, b) => ((b.criadoEm || b.data) > (a.criadoEm || a.data) ? 1 : -1));
@@ -891,6 +1001,7 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
 
   // ======================= COMO MONTAR =======================
   VIEWS.pfGuia = () => {
+    auto();
     const prox = (() => { const c = { G: 0, C: 0, A: 0 }; Object.values(DHX.performance).forEach((x) => { if (x && x.tipo === 'metrica') { const k = codigos(x.anuncio); if (k.gancho) c.G = Math.max(c.G, +k.gancho.slice(1)); if (k.corpo) c.C = Math.max(c.C, +k.corpo.slice(1)); if (k.cta) c.A = Math.max(c.A, +k.cta.slice(1)); } }); return c; })();
     const utm = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}';
     return head('Como montar o Frankenstein', 'O caminho para medir cada parte do anúncio, juntar as que vencem e repetir toda semana.', `<button class="btn sm" data-a="pfBriefing">${ico('doc')}Briefing para o Claude</button>`) + `

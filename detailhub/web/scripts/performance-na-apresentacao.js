@@ -83,7 +83,7 @@
   document.head.appendChild(css);
 
   DEPTS.performance = { n: 6, icon: 'trend', nome: 'Performance', etapa: 'Etapa 6 · Digital', user: (A || window.DH_VITRINE || {}).nome || 'Diretoria', papel: 'Diretoria',
-    menu: [['pfVisao', 'Visão geral', 'chart'], ['pfAnuncios', 'Anúncios e atribuição', 'target'], ['pfCriativos', 'Gancho, corpo e CTA', 'layers'],
+    menu: [['pfVisao', 'Visão geral', 'chart'], ['pfAnuncios', 'Anúncios e atribuição', 'target'], ['pfCriativos', 'Gancho, corpo e CTA', 'layers'], ['pfRelatorios', 'Relatórios', 'clipboard'],
       ['pfDados', 'Importar dados', 'upload'], ['pfGuia', 'Como montar', 'doc']] };
 
   // ======================= utilidades =======================
@@ -126,7 +126,7 @@
       ['G02_C02_A02 · Remarketing depoimento', 'Remarketing', 18, 0, 'rmk'], ['G03_C03_A01 · Educativo lava-rápido', 'Topo | Educativo', 30, 0, 'edu'],
       ['G03_C02_A01 · Erros + depoimento', 'Topo | Educativo', 26, 30, 'topo'], ['G04_C03_A02 · Preço SUV', 'Topo | Oferta', 28, 0, 'topo'],
       ['G01_C02_A02 · Antes e depois + depoimento', 'Topo | Proteção', 25, 70, 'topo'], ['G04_C01_A01 · Preço SUV serviço', 'Topo | Oferta', 27, 0, 'fraco']];
-    const linhas = {}, toques = [], vendas = []; let pessoa = 0;
+    const linhas = {}, toques = [], vendas = [], crm = []; let pessoa = 0;
     for (let d = 0; d < 90; d++) {
       const data = dia(ini, d), fds = [0, 6].includes(new Date(data + 'T12:00:00Z').getUTCDay()) ? 0.85 : 1;
       ADS.forEach(([nome, camp, verba, comeca, papel], ai) => {
@@ -141,23 +141,45 @@
           if (r() > 0.86) continue; // nem todo lead fica registrado com o anúncio
           const tel = '119' + String(70000000 + ++pessoa).slice(-8), nomeP = 'Cliente ' + pessoa;
           toques.push({ tipo: 'toque', data, tel, nome: nomeP, anuncio: nome });
-          let ultimo = data; const volta = papel !== 'rmk' && r() < (papel === 'edu' ? 0.55 : papel === 'fraco' ? 0.08 : 0.3);
+          if (r() < 0.82) crm.push({ chave: chaveTel(tel), data, etapa: r() < (papel === 'fraco' ? 0.2 : papel === 'edu' ? 0.45 : 0.6) ? 'Tratativa' : '1º Contato', status: 'Andamento', valor: r() < 0.5 ? 2400 : 0 });
+          let ultimo = data; const volta = papel !== 'rmk' && r() < (papel === 'edu' ? 0.65 : papel === 'fraco' ? 0.08 : 0.3);
           if (volta) { const d2 = dia(data, 2 + Math.floor(r() * 12)); if (d2 <= fim) { toques.push({ tipo: 'toque', data: d2, tel, nome: nomeP, anuncio: ADS[2][0] }); ultimo = d2; } }
-          const pCompra = papel === 'edu' ? (ultimo !== data ? 0.09 : 0.006) : papel === 'rmk' ? 0.05 : papel === 'fraco' ? 0.003 : (ultimo !== data ? 0.05 : 0.018);
-          if (r() < pCompra) { const dv = dia(ultimo, 1 + Math.floor(r() * 9)); if (dv <= fim) vendas.push({ chave: chaveTel(tel), nome: nomeP, data: dv, valor: Math.round((900 + r() * 4300) / 10) * 10 }); }
+          const pCompra = papel === 'edu' ? (ultimo !== data ? 0.15 : 0.004) : papel === 'rmk' ? 0.05 : papel === 'fraco' ? 0.003 : (ultimo !== data ? 0.05 : 0.018);
+          if (r() < pCompra) { const dv = dia(ultimo, 1 + Math.floor(r() * 9)); if (dv <= fim) { const valor = Math.round((900 + r() * 4300) / 10) * 10; vendas.push({ chave: chaveTel(tel), nome: nomeP, data: dv, valor }); crm.push({ chave: chaveTel(tel), data: dv, etapa: 'Fechamento', status: 'Ganho', valor }); } }
         }
       });
     }
     const dados = { ...linhas };
     toques.forEach((t) => { dados['pt-' + hash(t.tel + '|' + t.anuncio + '|' + t.data)] = t; });
     Object.entries(PECAS).forEach(([codigo, texto]) => { dados['pp-' + codigo] = { tipo: 'peca', codigo, texto }; });
-    demoCache = { fim, dados, vendas };
+    // quebras por posicionamento e por região (por dia, somando todos os anúncios)
+    const porDia = {}; Object.values(linhas).forEach((x) => { const t = (porDia[x.data] = porDia[x.data] || { gasto: 0, imp: 0, cli: 0, leads: 0 }); t.gasto += x.gasto; t.imp += x.imp; t.cli += x.cli; t.leads += x.leads; });
+    const POS = [['Instagram · Feed', 0.34, 1, 1.05], ['Instagram · Reels', 0.3, 1.1, 1.15], ['Instagram · Stories', 0.18, 0.8, 0.8], ['Facebook · Feed', 0.12, 0.9, 0.85], ['Audience Network', 0.06, 3.2, 0]];
+    const REG = [['São Paulo (capital)', 0.55, 1, 1.1], ['Grande São Paulo', 0.3, 0.95, 0.95], ['Interior de SP', 0.15, 0.9, 0.6]];
+    Object.entries(porDia).forEach(([data, t]) => [['posicionamento', POS], ['regiao', REG]].forEach(([dim, L]) => L.forEach(([valor, part, fCli, fLead]) => {
+      const imp = Math.round(t.imp * part), cli = Math.round(t.cli * part * fCli);
+      dados['pq-' + dim + '-' + data + '-' + hash(valor)] = { tipo: 'quebra', dim, valor, data, anuncio: '', gasto: Math.round(t.gasto * part * 100) / 100, imp, cli, leads: Math.round(t.leads * part * fLead * (0.85 + 0.3 * r())) };
+    })));
+    demoCache = { fim, dados, vendas, crm };
     return demoCache;
   }
 
   // ======================= leitura dos dados =======================
   const fonte = () => (S.pfDemo ? demo().dados : DHX.performance);
-  const lista = (tipo) => Object.values(fonte()).filter((x) => x && x.tipo === tipo);
+  // Anúncios marcados como teste interno ficam fora de todas as contas (limpar antes de calcular).
+  const ignorados = () => new Set((((S.pfDemo ? demo().dados : DHX.performance).cfg || {}).ignorar) || []);
+  const lista = (tipo) => { const ig = ignorados(); return Object.values(fonte()).filter((x) => x && x.tipo === tipo && !(ig.size && x.anuncio && ig.has(x.anuncio))); };
+  function crm() {
+    if (S.pfDemo) return demo().crm;
+    return DB.filter((r) => r.data).map((r) => ({ chave: chaveTel((r.cliente || {}).tel, (r.cliente || {}).nome), data: r.data.slice(0, 10), etapa: r.etapa || '', status: r.status, valor: total(r) })).filter((x) => x.chave);
+  }
+  // O que foi pago de anúncio no Contas a pagar, para conferir com o gasto do Gerenciador.
+  function pagoAnuncios(ini, fim) {
+    if (S.pfDemo) return null;
+    const L = typeof dhPG === 'function' ? dhPG() : (typeof PAGAR !== 'undefined' ? PAGAR : []);
+    const it = (L || []).filter((c) => c && c.venc >= ini && c.venc <= fim && /an[uú]nc|tr[aá]fego|meta ads|facebook|instagram|google ads|impulsion/i.test((c.desc || '') + ' ' + (c.forn || '') + ' ' + (c.cat || '')));
+    return it.length ? it.reduce((t, c) => t + (+c.valor || 0), 0) : null;
+  }
   const pecaTxt = (cod) => { const p = fonte()['pp-' + cod]; return p && p.texto ? p.texto : ''; };
   function vendasCRM() {
     if (S.pfDemo) return demo().vendas;
@@ -210,7 +232,9 @@
       const ult7 = soma((g[nome] || []).filter((x) => x.data > dia(P.fim, -7))), ant7 = soma(todas.filter((x) => x.anuncio === nome && x.data <= dia(P.fim, -7) && x.data > dia(P.fim, -14)));
       return { nome, cod: codigos(nome), campanha: ((g[nome] || [])[0] || {}).campanha || '', ...s, ...a, nLeadsR: a.ps.size, ult7, ant7 };
     });
-    return { P, rows, T, Ta, at, atA, ads, temDados: todas.length > 0, todas };
+    const fc = funilCRM(P.ini, P.fim);
+    ads.forEach((a) => { const q = fc.porAd[a.nome]; a.crmN = q ? q.n : 0; a.crmQ = q ? q.q : 0; });
+    return { P, rows, T, Ta, at, atA, ads, temDados: todas.length > 0, todas, fc, fcA: funilCRM(P.aIni, P.aFim), pago: pagoAnuncios(P.ini, P.fim) };
   }
 
   // Abre a porta: muitas vendas começam nele, poucas fecham nele, e pelo último clique ele pareceria fraco.
@@ -263,6 +287,9 @@
     if (T.nd < 7) L.push({ s: 100, t: 'Ainda é pouco dado para decidir', o: `Só ${T.nd} dia${T.nd === 1 ? '' : 's'} com dados neste período.`, p: 'Janela curta é ruído: um dia bom ou ruim muda tudo.', a: 'Importar pelo menos 7 dias fechados antes de pausar ou escalar qualquer coisa.', ok: false });
     if (T.leads > 0 && Z.at.pessoas === 0) L.push({ s: 88, t: 'Não dá para saber qual anúncio vende', o: `A plataforma contou ${n0(T.leads)} leads, mas nenhum foi registrado com o anúncio de onde veio.`, p: 'Sem isso, o anúncio que traz a pessoa e o que fecha a venda parecem iguais, e dá para pausar o anúncio errado.', a: 'Registrar o anúncio de cada lead (código na mensagem do WhatsApp ou utm_content). Veja "Como montar", passo 3.', ok: false });
     else if (T.leads > 0 && Z.at.ad && div(T.leads, Object.values(Z.at.ad).reduce((t, a) => t + a.ps.size, 0)) > 3.5) L.push({ s: 86, t: 'A plataforma conta muito mais leads do que chegam', o: `Gerenciador: ${n0(T.leads)} leads. Registrados aqui: ${n0(Object.values(Z.at.ad).reduce((t, a) => t + a.ps.size, 0))}.`, p: 'Acima de 3,5 vezes é rastreio quebrado: nenhum corte deve ser feito com esse número.', a: 'Conferir o pixel ou a mensagem do WhatsApp antes de mexer em verba.', ok: false });
+    if (Z.pago != null && T.gasto > 0 && Math.abs(T.gasto / Z.pago - 1) > 0.15) L.push({ s: 78, t: 'O gasto do Gerenciador não bate com o que foi pago', o: `Gerenciador: ${fmt(T.gasto)}. Contas a pagar (anúncios, mesmo período): ${fmt(Z.pago)}.`, p: 'Resultado fechado com o gasto errado engana o CPL e o ROAS.', a: 'Reconciliar o gasto do Gerenciador com a fatura antes de fechar o resultado.', ok: false });
+    const qM = div(Z.fc.qual, Z.fc.chegou), ruim = Z.ads.filter((a) => a.crmN >= 10 && qM && div(a.crmQ, a.crmN) < qM * 0.6).sort((a, b) => div(a.crmQ, a.crmN) - div(b.crmQ, b.crmN))[0];
+    if (ruim) L.push({ s: 58, t: `“${ruim.nome}” traz lead, mas lead ruim`, o: `Só ${pc(div(ruim.crmQ, ruim.crmN), 0)} dos leads dele passaram do primeiro contato no CRM, contra ${pc(qM, 0)} na média.`, p: 'CPL baixo com lead ruim é dinheiro gasto em conversa que não vira orçamento.', a: 'Filtrar o público: deixar claro no anúncio o serviço e a faixa de preço.', ok: false });
     const roasConta = div(Z.at.receita, T.gasto), abre = Z.ads.filter((a) => abrePorta(a, roasConta)).sort((a, b) => (b.r1 - b.rU) - (a.r1 - a.rU))[0];
     if (abre) L.push({ s: 80 + abre.v1, t: `“${abre.nome}” abre a porta das vendas`, o: `${n0(abre.v1)} vendas (${fmt(abre.r1)}) começaram neste anúncio, mas só ${n0(abre.vU)} fecharam nele. As outras fecharam em outro anúncio.`, p: `Pelo último clique o retorno dele é ${x2(div(abre.rU, abre.gasto))} (a conta faz ${x2(roasConta)}) e ele seria pausado. Pelo primeiro contato é ${x2(div(abre.r1, abre.gasto))}: cortar fecha a porta de quem depois compra.`, a: 'Não pausar. Medir este anúncio pelo primeiro contato e manter a verba.', ok: false });
     if (oit && oit.gF >= T.gasto * 0.08 && oit.vendasFundo === 0 && oit.lF < T.leads * 0.12) L.push({ s: 70, t: `${oit.k} anúncio${oit.k > 1 ? 's' : ''} puxa${oit.k > 1 ? 'm' : ''} a média para baixo`, o: `${oit.fundo.map((a) => '“' + a.nome + '”').join(', ')}: ${fmt(oit.gF)} gastos, ${n0(oit.lF)} leads${oit.lF ? ' a ' + fmt(div(oit.gF, oit.lF)) + ' cada' : ''} e nenhuma venda rastreada.`, p: `Cortando, o CPL da conta vai de ${fmt(oit.cplAntes)} para cerca de ${fmt(oit.cplDepois)} e sobram ${fmt(oit.gF / Z.P.n * 30)} por mês para os que funcionam.`, a: 'Pausar e passar a verba para o melhor anúncio (precisa do seu OK).', ok: true });
@@ -293,6 +320,98 @@
     ];
   }
 
+  // Do anúncio à venda: quem entrou por anúncio no período, quantos chegaram ao CRM, viraram lead qualificado,
+  // receberam orçamento e compraram (cruzado pelo telefone). É o que fica ao lado do CPL.
+  function funilCRM(ini, fim) {
+    const pessoas = new Map();
+    lista('toque').forEach((t) => { if (t.data < ini || t.data > fim) return; const k = chaveTel(t.tel, t.nome); if (!k) return; const v = pessoas.get(k); if (!v || t.data < v.d) pessoas.set(k, { d: t.data, ad: t.anuncio }); });
+    const porK = new Map(); crm().forEach((c) => { if (!porK.has(c.chave)) porK.set(c.chave, []); porK.get(c.chave).push(c); });
+    const r = { pessoas: pessoas.size, chegou: 0, qual: 0, orc: 0, venda: 0, porAd: {} };
+    pessoas.forEach((v, k) => {
+      const a = (r.porAd[v.ad] = r.porAd[v.ad] || { n: 0, q: 0 }); a.n++;
+      const l = (porK.get(k) || []).filter((c) => c.data >= dia(v.d, -3)); if (!l.length) return;
+      r.chegou++;
+      const q = l.some((c) => c.status === 'Ganho' || (c.etapa && !['1º Contato', 'Sem veículo'].includes(c.etapa)));
+      if (q) { r.qual++; a.q++; }
+      if (l.some((c) => c.valor > 0)) r.orc++;
+      if (l.some((c) => c.status === 'Ganho')) r.venda++;
+    });
+    return r;
+  }
+
+  // Tendência semana a semana (12 semanas fechadas), pontos de virada e para onde vai em 14 e 30 dias.
+  function tendencia(Z) {
+    const W = [];
+    for (let w = 11; w >= 0; w--) { const f = dia(Z.P.fim, -7 * w), i = dia(f, -6); W.push({ i, f, ...soma(Z.todas.filter((x) => x.data >= i && x.data <= f)) }); }
+    while (W.length && !W[0].gasto) W.shift();
+    const ok = W.filter((x) => x.leads > 0);
+    const viradas = [];
+    W.forEach((x, k) => { if (k < 2 || !x.leads) return; const base = [W[k - 1], W[k - 2]].filter((y) => y.leads); if (base.length < 2) return; const m = div(base.reduce((t, y) => t + y.cpl, 0), base.length), ch = div(x.cpl, m) - 1; if (Math.abs(ch) >= 0.25) viradas.push({ w: x, ch }); });
+    let proj = null;
+    const ult = ok.slice(-8);
+    if (ult.length >= 4) {
+      const reg = (ys) => { const n = ys.length, mx = (n - 1) / 2, my = ys.reduce((t, v) => t + v, 0) / n; const b = ys.reduce((t, v, i) => t + (i - mx) * (v - my), 0) / ys.reduce((t, v, i) => t + (i - mx) ** 2, 0); return (h) => Math.max(0, my + b * (n - 1 - mx + h)); };
+      const fc = reg(ult.map((x) => x.cpl)), fl = reg(ult.map((x) => x.leads));
+      proj = { cpl14: fc(2), cpl30: fc(4.3), leads30: fl(1) + fl(2) + fl(3) + fl(4) * 1.3, cplAgora: ult[ult.length - 1].cpl };
+    }
+    return { W, viradas, proj };
+  }
+
+  // Média por dia da semana no período.
+  function diasSemana(Z) {
+    const N = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], g = N.map(() => ({ g: 0, l: 0, d: new Set() }));
+    Z.rows.forEach((x) => { const k = new Date(x.data + 'T12:00:00Z').getUTCDay(); g[k].g += +x.gasto || 0; g[k].l += +x.leads || 0; g[k].d.add(x.data); });
+    return [1, 2, 3, 4, 5, 6, 0].map((k) => ({ n: N[k], leads: div(g[k].l, g[k].d.size), cpl: div(g[k].g, g[k].l), dias: g[k].d.size }));
+  }
+
+  // Quebras por posicionamento e por região (planilha exportada com o detalhamento).
+  function quebras(P, dim) {
+    const g = {};
+    Object.values(fonte()).forEach((x) => { if (x && x.tipo === 'quebra' && x.dim === dim && x.data >= P.ini && x.data <= P.fim) (g[x.valor] = g[x.valor] || []).push(x); });
+    const L = Object.entries(g).map(([valor, rows]) => ({ valor, ...soma(rows) })).sort((a, b) => b.gasto - a.gasto);
+    const T = soma(L.map((x) => ({ gasto: x.gasto, imp: x.imp, cli: x.cli, leads: x.leads, data: '' })));
+    return { L, T };
+  }
+
+  // Leitura de cada anúncio pela combinação dos números (método da casa).
+  function diagnostico(a, M) {
+    if (a.imp < 1000 || a.nd < 3) return ['neu', 'Amostra pequena: não mexer ainda (menos de 1.000 impressões ou 3 dias)'];
+    const temV = a.v3s > 0 && M.hook > 0;
+    if (temV && a.hook < M.hook * 0.85) return ['bad', 'Gancho baixo: troque a abertura (os 3 primeiros segundos)'];
+    if (temV && a.hook >= M.hook * 1.1 && M.ret && a.ret < M.ret * 0.85) return ['warn', 'Gancho alto e retenção baixa: antecipe o problema ou o resultado logo depois da abertura'];
+    if ((!temV || a.ret >= M.ret * 0.95) && a.ctr < M.ctr * 0.85) return ['warn', 'Retenção boa e CTR baixo: falta prova ou o CTA está fraco'];
+    if (a.ctr >= M.ctr && a.leads && a.cpl > M.cpl * 1.2) return ['warn', 'CTR bom e CPL ruim: o problema é depois do clique (página ou atendimento no WhatsApp)'];
+    if (a.crmN >= 10 && M.qual && div(a.crmQ, a.crmN) < M.qual * 0.7) return ['warn', 'Traz lead, mas lead ruim: filtre o público (deixe claro serviço e faixa de preço)'];
+    return ['ok', 'Sem problema claro: manter'];
+  }
+
+  // O que não deu para ler vira achado (ponto cego), nunca "nada mudou".
+  function pontosCegos(Z) {
+    const L = [];
+    if (Z.T.leads > 0 && Z.at.pessoas === 0) L.push('Leads sem o anúncio de origem: não dá para saber qual anúncio vende.');
+    if (Z.at.pessoas > 0 && Z.fc.chegou === 0) L.push('Leads do anúncio não foram encontrados no CRM pelo telefone: confira se o WhatsApp é o mesmo.');
+    if (!quebras(Z.P, 'posicionamento').L.length) L.push('Sem quebra por posicionamento: Audience Network e Stories podem estar gastando sem trazer lead.');
+    if (!quebras(Z.P, 'regiao').L.length) L.push('Sem quebra por região: não dá para ver qual praça rende mais.');
+    if (Z.rows.length && !Z.T.v3s) L.push('Sem dado de vídeo (views de 3s e ThruPlay): gancho e corpo não foram lidos.');
+    if (!S.pfDemo && Z.pago == null) L.push('Gasto do Gerenciador não conferido com a fatura (nenhum pagamento de anúncio no Contas a pagar do período).');
+    return L;
+  }
+
+  function montarRelatorio() {
+    const Z = analisar(), T = Z.T, Ta = Z.Ta, oit = oitentaVinte(Z), pt = partes(Z), ach = achados(Z, oit, pt), cegos = pontosCegos(Z);
+    const roas = div(Z.at.receita, T.gasto), dCpl = Ta.cpl && T.cpl ? T.cpl / Ta.cpl - 1 : null, cplQ = div(T.gasto, Z.fc.qual);
+    const roasA = div(Z.atA.receita, Ta.gasto), dRoas = roasA && roas ? roas / roasA - 1 : null;
+    const mov = (d, sobe, desce) => (d == null ? 'sem base para comparar' : Math.abs(d) < 0.1 ? 'estável' : (d > 0 ? sobe : desce) + ' ' + var_(Math.abs(d)).replace('+', ''));
+    const veredito = `${T.leads ? `Lead a ${fmt(T.cpl)} (${mov(dCpl, 'mais caro', 'mais barato')})` : 'Sem leads no período'}${Z.at.vendas ? ` e retorno de ${x2(roas)} por real investido (${mov(dRoas, 'subiu', 'caiu')})` : ''}.${ach[0] ? ' O principal: ' + ach[0].t.replace(/[“”]/g, '"') + '.' : ''}`;
+    const numeros = [
+      ['Custo por lead', T.leads ? fmt(T.cpl) : '—', dCpl == null ? '' : var_(dCpl)],
+      Z.fc.qual ? ['Custo por lead qualificado', fmt(cplQ), Z.fcA.qual && Ta.gasto ? var_(cplQ / div(Ta.gasto, Z.fcA.qual) - 1) : ''] : ['Investimento', fmt(T.gasto), Ta.gasto ? var_(T.gasto / Ta.gasto - 1) : ''],
+      Z.at.vendas ? ['ROAS', x2(roas), Z.atA.vendas && Ta.gasto ? var_(roas / div(Z.atA.receita, Ta.gasto) - 1) : ''] : ['Leads', n0(T.leads), Ta.leads ? var_(T.leads / Ta.leads - 1) : ''],
+    ];
+    return { tipo: 'relatorio', data: hoje(), janela: Z.P.n, de: Z.P.ini, ate: Z.P.fim, veredito, numeros, acoes: ach.map((x) => ({ t: x.a, ok: !!x.ok })), cego: cegos[0] || 'Nenhum: tudo o que a tela mede foi lido.', naoLido: cegos.slice(1),
+      kpi: { gasto: T.gasto, leads: T.leads, cpl: T.cpl, vendas: Z.at.vendas, roas, qual: Z.fc.qual } };
+  }
+
   // ======================= gráficos simples =======================
   const passoBonito = (mx) => { const b = mx / 4, p = Math.pow(10, Math.floor(Math.log10(b || 1))), f = b / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
   function grafico(tipo, rot, vals, fx, nomeAria) {
@@ -316,6 +435,7 @@
       ${dhG.seg(String(S.f.pfJan || 30), [['7', '7 dias'], ['14', '14 dias'], ['30', '30 dias'], ['90', '90 dias']], 'pfJan')}
       <span class="faint" style="font-size:12.5px">${(() => { const P = periodo(); return `${fdate(P.ini)} a ${fdate(P.fim)} · comparado com ${fdate(P.aIni)} a ${fdate(P.aFim)} · hoje fica fora (o dia ainda não fechou)`; })()}</span>
     </div>`;
+  const cedo = () => (new Date().getHours() < 6 ? `<div class="it-aviso" style="margin-bottom:12px">Antes das 6h: o dia de ontem ainda está fechando (vendas e leads entram com atraso). Leia como aviso, não como decisão.</div>` : '');
   const faixaDemo = () => (S.pfDemo ? `<div class="pf-demo"><span><b>Você está vendo dados de exemplo.</b> São inventados, só para mostrar como a tela fica. Nada foi salvo.</span><button class="btn sm" data-a="pfDemo" data-k="0">Voltar aos meus dados</button></div>` : '');
   const vazio = (oque) => `<section class="card dhx"><div class="empty" style="padding:28px 12px;line-height:1.55">
       <b style="display:block;font-size:15px;margin-bottom:6px">Ainda não há dados de anúncios.</b>
@@ -378,7 +498,8 @@
       ['CTR em 7 dias', 'Queda de 20% ou mais', 'Fadiga do anúncio'],
       ['Leads do Gerenciador ÷ registrados', leadsR ? `Passar de 1,5 (hoje ${x2(div(T.leads, leadsR))})` : 'Começar a registrar', 'Rastreio quebrado'],
     ];
-    return cab + faixaDemo() + topo() + `
+    const fc = Z.fc, tr = tendencia(Z), ds = diasSemana(Z);
+    return cab + faixaDemo() + topo() + cedo() + `
     <section class="card dhx"><div class="card-h"><div><h3>Resumo do período</h3><span class="faint" style="font-size:12.5px">Tendência: <b>${tend}</b></span></div></div>
       <p class="pf-veredito">Nos últimos ${Z.P.n} dias, <b>${fmt(T.gasto)}</b> em anúncios trouxeram <b>${n0(T.leads)} leads</b>${T.leads ? ` a <b>${fmt(T.cpl)}</b> cada` : ''}${dCpl != null && T.leads ? ` (${dCpl < 0 ? 'mais barato' : 'mais caro'} ${var_(Math.abs(dCpl)).replace('+', '')} que no período anterior)` : ''}${Z.at.vendas ? ` e <b>${n0(Z.at.vendas)} vendas rastreadas</b> que somam <b>${fmt(rec)}</b>: cada R$ 1 investido voltou <b>R$ ${x2(roas)}</b>` : Z.at.pessoas ? ', ainda sem venda rastreada no período' : ''}.</p>
       ${T.nd < 7 ? `<div class="it-aviso" style="margin-top:10px">Só ${T.nd} dia(s) com dados: menos de 7 dias é ruído. Use para acompanhar, não para decidir.</div>` : ''}
@@ -387,16 +508,37 @@
       <div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Métrica</th><th class="n">Atual</th><th class="n">Anterior</th><th class="n">Variação</th><th>Situação</th></tr></thead><tbody>
       ${M.map(([n, a, b, va, vb, bom]) => { const [k, t] = situacao(va, vb, bom); return `<tr><td>${n}</td><td class="n"><b>${a}</b></td><td class="n">${b}</td><td class="n">${vb ? var_(va / vb - 1) : '—'}</td><td>${chip(k, t)}</td></tr>`; }).join('')}
       </tbody></table></div>
+      ${Z.pago != null ? `<div class="it-aviso" style="margin:10px 0">Conferência com a fatura: Gerenciador ${fmt(T.gasto)} · Contas a pagar (anúncios) ${fmt(Z.pago)} · diferença ${var_(div(T.gasto, Z.pago) - 1)}${Math.abs(div(T.gasto, Z.pago) - 1) > 0.15 ? ' <b style="color:var(--bad)">— não bate, conferir</b>' : ' — ok'}.</div>` : ''}
       <span class="faint" style="font-size:12px">Vendas e receita rastreadas: vendas ganhas no sistema de pessoas que passaram por algum anúncio nos 180 dias antes de comprar (cruzado pelo telefone).${crm != null ? ` No CRM, ${n0(crm)} atendimento(s) do período têm origem Instagram, Google ou Lead.` : ''}</span>
     </section>
     <div class="grid g2">
       <section class="card dhx"><div class="card-h"><div><h3>Leads por dia</h3></div></div><div style="overflow-x:auto">${grafico('b', dias.map(ddmm), dias.map((d) => (porDia[d] || {}).l || 0), (v) => n0(v), 'Leads por dia')}</div></section>
       <section class="card dhx"><div class="card-h"><div><h3>Custo por lead</h3><span class="faint" style="font-size:12.5px">Média dos últimos 7 dias, para tirar o sobe e desce diário</span></div></div><div style="overflow-x:auto">${grafico('l', dias.map(ddmm), cpl7, (v, eixo) => (eixo ? 'R$ ' + n0(v) : fmt(v)), 'Custo por lead')}</div></section>
     </div>
+    <section class="card dhx"><div class="card-h"><div><h3>Do anúncio à venda</h3><span class="faint" style="font-size:12.5px">O CPL nunca aparece sozinho: ao lado vai o custo de cada etapa do CRM (cruzado pelo telefone)</span></div></div>
+      ${fc.pessoas ? `<div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Etapa</th><th class="n">Pessoas</th><th class="n">Passam</th><th class="n">Custo por pessoa</th><th class="n">Anterior</th></tr></thead><tbody>
+        ${[['Leads (Gerenciador)', T.leads, null, Ta.gasto && Ta.leads ? div(Ta.gasto, Ta.leads) : 0], ['Registrados com o anúncio', fc.pessoas, div(fc.pessoas, T.leads), div(Ta.gasto, Z.fcA.pessoas)], ['Chegaram ao CRM', fc.chegou, div(fc.chegou, fc.pessoas), div(Ta.gasto, Z.fcA.chegou)], ['Lead qualificado (passou do 1º contato)', fc.qual, div(fc.qual, fc.chegou), div(Ta.gasto, Z.fcA.qual)], ['Receberam orçamento', fc.orc, div(fc.orc, fc.chegou), div(Ta.gasto, Z.fcA.orc)], ['Compraram (até hoje)', fc.venda, div(fc.venda, fc.chegou), div(Ta.gasto, Z.fcA.venda)]]
+          .map(([n, v, t, a]) => `<tr><td>${n}</td><td class="n"><b>${n0(v)}</b></td><td class="n">${t == null ? '' : pc(t, 0)}</td><td class="n"><b>${v ? fmt(div(T.gasto, v)) : '—'}</b></td><td class="n">${a ? fmt(a) : '—'}</td></tr>`).join('')}
+      </tbody></table></div><span class="faint" style="font-size:12px">Quem entrou nos últimos dias ainda está em negociação: a etapa de compra amadurece com o tempo, por isso o período anterior costuma parecer melhor. Com poucos leads quentes, nenhuma métrica isolada decide.</span>` : `<div class="empty">Registre os leads com o anúncio de origem (Importar dados) para ver custo por lead qualificado, por orçamento e por venda.</div>`}
+    </section>
     <section class="card dhx"><div class="card-h"><div><h3>Funil: onde vaza</h3><span class="faint" style="font-size:12.5px">Quantos passam de uma etapa para a próxima</span></div></div>
       <div class="pf-funil">${fun.map(([n, v], i) => `<div class="l"><span>${n}</span><div class="bar"><i style="width:${Math.max(2, Math.round(100 * Math.pow(div(v, fun[0][1]), 0.25)))}%"></i><span>${n0(v)}</span></div><span class="tx ${i === piorEtapa ? 'vaza' : ''}">${i ? pc(taxas[i], 2) + ' da etapa anterior' : ''}</span></div>`).join('')}</div>
       ${piorEtapa > 0 ? `<div class="it-aviso" style="margin-top:12px">A maior perda está em <b>${fun[piorEtapa][0].toLowerCase()}</b>: só ${pc(taxas[piorEtapa])} passam. Referência de terceiros para o gancho: cerca de 25% (ordem de grandeza, não é régua).</div>` : ''}
     </section>
+    <div class="grid g2">
+      <section class="card dhx"><div class="card-h"><div><h3>Tendência e projeção</h3><span class="faint" style="font-size:12.5px">Custo por lead semana a semana. Tendência vale mais que retrato.</span></div></div>
+        ${tr.W.filter((x) => x.leads).length >= 3 ? `<div style="overflow-x:auto">${grafico('l', tr.W.map((x) => ddmm(x.f)), tr.W.map((x) => (x.leads ? x.cpl : null)), (v, eixo) => (eixo ? 'R$ ' + n0(v) : fmt(v)), 'Custo por lead por semana')}</div>
+          <ul class="it-lista" style="margin-top:8px">
+            ${tr.proj ? `<li><span class="ic">${ico('trend')}</span><span><b>Se nada mudar</b>CPL perto de ${fmt(tr.proj.cpl14)} em 14 dias e ${fmt(tr.proj.cpl30)} em 30 dias (hoje ${fmt(tr.proj.cplAgora)}), com cerca de ${n0(tr.proj.leads30)} leads no mês.</span></li>` : ''}
+            ${tr.viradas.slice(-3).map((v) => `<li><span class="ic">${ico(v.ch > 0 ? 'up' : 'down')}</span><span><b>Ponto de virada: semana até ${fdate(v.w.f)}</b>CPL ${v.ch > 0 ? 'subiu' : 'caiu'} ${var_(Math.abs(v.ch)).replace('+', '')} contra as 2 semanas anteriores. Veja o que mudou nessa semana (criativo novo, verba, público, feriado).</span></li>`).join('')}
+            ${!tr.viradas.length ? `<li><span class="ic">${ico('check')}</span><span><b>Sem ponto de virada</b>Nenhuma semana mudou mais de 25% contra as anteriores.</span></li>` : ''}
+          </ul>` : '<div class="empty">Precisa de pelo menos 3 semanas com leads para mostrar a tendência.</div>'}
+      </section>
+      <section class="card dhx"><div class="card-h"><div><h3>Por dia da semana</h3><span class="faint" style="font-size:12.5px">Leads por dia, em média, no período</span></div></div>
+        <div style="overflow-x:auto">${grafico('b', ds.map((d) => d.n), ds.map((d) => d.leads), (v) => x2(v).replace(',00', ''), 'Leads por dia da semana')}</div>
+        ${(() => { const c = ds.filter((d) => d.dias && d.cpl); if (c.length < 3) return ''; const b = [...c].sort((x, y) => x.cpl - y.cpl), mel = b[0], pio = b[b.length - 1]; return `<p style="font-size:13.5px;margin:8px 0 0">Lead mais barato na <b>${mel.n}</b> (${fmt(mel.cpl)}) e mais caro na <b>${pio.n}</b> (${fmt(pio.cpl)}).${pio.cpl > mel.cpl * 1.4 ? ' Vale testar reduzir a verba nos dias mais caros.' : ''}</p>`; })()}
+      </section>
+    </div>
     ${oit ? `<section class="card dhx"><div class="card-h"><div><h3>80/20: os poucos que trazem quase tudo</h3></div></div>
       <div class="grid g2">
         <div><b style="font-size:13.5px">Os ${oit.k} melhores (${pc(oit.k / oit.n, 0)} dos anúncios)</b><p style="margin:4px 0 8px;font-size:13.5px">trazem <b>${pc(oit.partL, 0)}</b> dos leads com <b>${pc(oit.partG, 0)}</b> da verba.</p>
@@ -450,6 +592,10 @@
       <div class="it-aviso" style="margin:12px 0 8px;font-size:12.5px;line-height:1.6"><b>Leitura:</b> ${chip('info', 'Abre a porta')} muitas vendas começam nele e fecham em outro; pelo último clique pareceria fraco, então <b>não pause</b>. ${chip('info', 'Fecha a venda')} quase só fecha quem outro anúncio trouxe (remarketing). ${chip('bad', 'Pausar? (seu OK)')} gastou, nenhuma venda e lead 50% mais caro que a média. ${chip('ok', 'Guardar ou escalar')} retorno igual ou acima da conta. ${chip('neu', 'Amostra pequena')} menos de 3 dias ou 50 cliques: espere.</div>
       <span class="faint" style="font-size:12px">Primeiro contato: o anúncio que trouxe a pessoa. Último contato: o último anúncio antes da compra (o que a plataforma costuma mostrar). Dividido: o crédito vai em partes iguais para todos os anúncios do caminho.</span>
     </section>
+    <div style="display:grid;gap:18px">${[['posicionamento', 'Por posicionamento', 'Detalhamento > Por entrega > Plataforma e posicionamento'], ['regiao', 'Por região (praça)', 'Detalhamento > Por entrega > Região']].map(([dim, tit, como]) => { const Q = quebras(Z.P, dim); return `<section class="card dhx"><div class="card-h"><div><h3>${tit}</h3><span class="faint" style="font-size:12.5px">Abra logo no 2º dia de campanha</span></div></div>
+      ${Q.L.length ? `<div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>${dim === 'regiao' ? 'Região' : 'Onde aparece'}</th><th class="n">Verba</th><th class="n">CTR</th><th class="n">Leads</th><th class="n">CPL</th><th>Leitura</th></tr></thead><tbody>
+        ${Q.L.map((x) => { const arm = x.ctr >= Q.T.ctr * 1.8 && x.cli >= 30 && x.leads <= Math.max(1, x.cli * 0.01); const lei = arm ? chip('bad', 'Armadilha de clique: tirar') : !x.leads ? chip(x.gasto > Q.T.cpl ? 'bad' : 'neu', x.gasto > Q.T.cpl ? 'Gasta sem lead' : 'Pouco dado') : x.cpl <= Q.T.cpl * 0.8 ? chip('ok', 'Rende mais') : x.cpl >= Q.T.cpl * 1.4 ? chip('warn', 'Caro') : chip('neu', 'Na média'); return `<tr><td>${esc(x.valor)}</td><td class="n">${fmt(x.gasto)} <span class="faint">(${pc(div(x.gasto, Q.T.gasto), 0)})</span></td><td class="n">${pc(x.ctr, 2)}</td><td class="n">${n0(x.leads)}</td><td class="n">${x.leads ? fmt(x.cpl) : '—'}</td><td>${lei}</td></tr>`; }).join('')}
+      </tbody></table></div>` : `<div class="empty">Ainda não importado. No Gerenciador: ${como}, exporte e suba em Importar dados.</div>`}</section>`; }).join('')}</div>
     <section class="card dhx"><div class="card-h"><div><h3>Caminho de quem comprou</h3><span class="faint" style="font-size:12.5px">Por quais anúncios os compradores passaram, na ordem</span></div></div>
       ${Z.at.caminhos.length ? `<div class="pf-cam">${Z.at.caminhos.slice(0, 8).map((c) => `<div><span>${c.cam.map((n) => `<b>${esc(n)}</b>`).join('<span class="seta">→</span>')}</span><span class="faint">${n0(c.n)} venda${c.n === 1 ? '' : 's'} · ${fmt(c.r)}</span></div>`).join('')}</div>` : '<div class="empty">Nenhuma venda rastreada no período.</div>'}
     </section>`;
@@ -493,9 +639,9 @@
     ${testes.length ? `<section class="card dhx"><div class="card-h"><div><h3>Próxima rodada de teste</h3><span class="faint" style="font-size:12.5px">Mesma verba para cada um, mesmo público, contra o campeão atual${campeao ? ` (${esc(campeao.nome)}, CPL ${fmt(campeao.cpl)})` : ''}</span></div></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nome do anúncio</th><th>O que testa</th></tr></thead><tbody>${testes.map(([n, t]) => `<tr><td><code class="pf-nomeado" style="display:inline-block;padding:4px 8px;font-size:13px">${n}</code></td><td>${t}</td></tr>`).join('')}</tbody></table></div>
       <span class="faint" style="font-size:12px">Leia depois de 3 dias ou 50 cliques por anúncio, o que vier depois. Não mexa nos 3 a 4 primeiros dias nem com menos de 1.000 impressões.</span></section>` : ''}
-    <section class="card dhx"><div class="card-h"><div><h3>Combinações que já rodaram</h3></div></div>
-      <div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Anúncio</th><th>Gancho</th><th>Corpo</th><th>CTA</th><th class="n">Prendem 3s</th><th class="n">Assistem até o fim</th><th class="n">Clicam</th><th class="n">Leads</th><th class="n">CPL</th></tr></thead><tbody>
-      ${Z.ads.filter((x) => x.imp).sort((x, y) => (x.leads ? x.cpl : 1e9) - (y.leads ? y.cpl : 1e9)).map((x) => `<tr><td class="nome">${esc(x.nome)}</td><td>${x.cod.gancho || '—'}</td><td>${x.cod.corpo || '—'}</td><td>${x.cod.cta || '—'}</td><td class="n">${x.v3s ? pc(x.hook) : '—'}</td><td class="n">${x.v3s ? pc(x.ret) : '—'}</td><td class="n">${pc(x.v3s ? div(x.cli, x.v3s) : x.ctr, 2)}</td><td class="n">${n0(x.leads)}</td><td class="n">${x.leads ? fmt(x.cpl) : '—'}</td></tr>`).join('')}
+    <section class="card dhx"><div class="card-h"><div><h3>Leitura de cada anúncio</h3><span class="faint" style="font-size:12.5px">Gancho baixo troca a abertura; gancho alto e retenção baixa antecipa o problema; retenção boa e CTR baixo pede prova ou CTA; CTR bom e CPL ruim é a página; lead ruim é filtro de público</span></div></div>
+      <div class="tbl-wrap"><table class="tbl pf-tab"><thead><tr><th>Anúncio</th><th>Gancho</th><th>Corpo</th><th>CTA</th><th class="n">Prendem 3s</th><th class="n">Assistem até o fim</th><th class="n">Clicam</th><th class="n">Leads</th><th class="n">CPL</th><th>Leitura da peça</th></tr></thead><tbody>
+      ${Z.ads.filter((x) => x.imp).sort((x, y) => (x.leads ? x.cpl : 1e9) - (y.leads ? y.cpl : 1e9)).map((x) => `<tr><td class="nome">${esc(x.nome)}</td><td>${x.cod.gancho || '—'}</td><td>${x.cod.corpo || '—'}</td><td>${x.cod.cta || '—'}</td><td class="n">${x.v3s ? pc(x.hook) : '—'}</td><td class="n">${x.v3s ? pc(x.ret) : '—'}</td><td class="n">${pc(x.v3s ? div(x.cli, x.v3s) : x.ctr, 2)}</td><td class="n">${n0(x.leads)}</td><td class="n">${x.leads ? fmt(x.cpl) : '—'}</td><td style="white-space:normal;min-width:240px;font-size:13px">${(() => { const [k, t] = diagnostico(x, { ...Z.T, qual: div(Z.fc.qual, Z.fc.chegou) }); return `<span style="color:var(--${k === 'neu' ? 'muted' : k})">●</span> ${esc(t)}`; })()}</td></tr>`).join('')}
       </tbody></table></div></section>`;
   };
 
@@ -596,6 +742,20 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
     const { sep, linhas } = lerCSV(txt);
     if (linhas.length < 2) return { erro: 'Não encontrei linhas. Cole a planilha com o cabeçalho na primeira linha.' };
     const cab = linhas[0], mM = mapear(cab, CAMPOS_M), mT = mapear(cab, CAMPOS_T);
+    const mQ = mapear(cab, { regiao: ['regiao', 'region', 'estado', 'cidade', 'dma'], plataforma: ['plataforma', 'platform', 'publisher platform'], posicionamento: ['posicionamento', 'placement', 'posicionamento da plataforma', 'platform position'] });
+    if ((mQ.regiao != null || mQ.posicionamento != null || mQ.plataforma != null) && (mM.gasto != null || mM.imp != null)) {
+      if (mM.data == null) return { erro: 'Falta a coluna de data (Detalhamento > Por tempo > Dia, ou o início do relatório).' };
+      const dim = mQ.regiao != null ? 'regiao' : 'posicionamento', g = {}; let ign = 0;
+      linhas.slice(1).forEach((r) => {
+        const data = dataISO(r[mM.data]), valor = dim === 'regiao' ? String(r[mQ.regiao] || '').trim() : [mQ.plataforma, mQ.posicionamento].filter((i) => i != null).map((i) => String(r[i] || '').trim()).filter(Boolean).join(' · ');
+        const anuncio = mM.anuncio != null ? String(r[mM.anuncio] || '').trim() : '';
+        if (!data || !valor || /^total/i.test(valor + anuncio)) { ign++; return; }
+        const id = 'pq-' + dim + '-' + data + '-' + hash(anuncio + '|' + valor), x = (g[id] = g[id] || { tipo: 'quebra', dim, valor, data, anuncio, gasto: 0, imp: 0, cli: 0, leads: 0 });
+        ['gasto', 'imp', 'cli', 'leads'].forEach((k) => { if (mM[k] != null) x[k] = Math.round((x[k] + numero(r[mM[k]], sep)) * 100) / 100; });
+      });
+      const itens = Object.entries(g), datas = itens.map(([, x]) => x.data).sort();
+      return { tipo: 'quebra', dim, itens, ignoradas: ign, de: datas[0], ate: datas[datas.length - 1], anuncios: new Set(itens.map(([, x]) => x.valor)).size, colunas: [dim === 'regiao' ? 'região' : 'plataforma/posicionamento', 'data', 'gasto', 'impressões', 'cliques', 'leads'].filter((c, i) => i < 2 || mM[['gasto', 'imp', 'cli', 'leads'][i - 2]] != null), faltam: [] };
+    }
     if (mM.anuncio != null && (mM.gasto != null || mM.imp != null)) {
       if (mM.data == null) return { erro: 'Falta a coluna de data. No Gerenciador, use Detalhamento > Por tempo > Dia antes de exportar.' };
       const g = {}; let semData = 0;
@@ -643,10 +803,13 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
       </div>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-a="pfLer">${ico('search')}Conferir antes de salvar</button></div>
       ${pv ? (pv.erro ? `<div class="it-aviso" style="margin-top:12px;color:var(--bad)">${esc(pv.erro)}</div>` : `<div class="it-aviso" style="margin-top:12px;line-height:1.6">
-        <b>${pv.tipo === 'metrica' ? 'Planilha do Gerenciador' : 'Lista de leads'}:</b> ${n0(pv.itens.length)} ${pv.tipo === 'metrica' ? 'linhas (dia × anúncio)' : 'leads'}, ${n0(pv.anuncios)} anúncio(s), de ${fdate(pv.de)} a ${fdate(pv.ate)}.${pv.ignoradas ? ` ${n0(pv.ignoradas)} linha(s) sem data ou sem anúncio ficaram de fora.` : ''}<br>
+        <b>${pv.tipo === 'metrica' ? 'Planilha do Gerenciador' : pv.tipo === 'quebra' ? (pv.dim === 'regiao' ? 'Quebra por região' : 'Quebra por posicionamento') : 'Lista de leads'}:</b> ${n0(pv.itens.length)} ${pv.tipo === 'metrica' ? 'linhas (dia × anúncio)' : pv.tipo === 'quebra' ? 'linhas' : 'leads'}, ${n0(pv.anuncios)} ${pv.tipo === 'quebra' ? (pv.dim === 'regiao' ? 'região(ões)' : 'posicionamento(s)') : 'anúncio(s)'}, de ${fdate(pv.de)} a ${fdate(pv.ate)}.${pv.ignoradas ? ` ${n0(pv.ignoradas)} linha(s) sem data ou sem anúncio ficaram de fora.` : ''}<br>
         Colunas reconhecidas: ${pv.colunas.join(', ')}.${pv.faltam.length ? `<br><span style="color:var(--warn)">Faltam: ${pv.faltam.join('; ')}.</span>` : ''}
-        <div style="margin-top:10px"><button class="btn pri" data-a="pfSalvar">${ico('check')}Salvar ${n0(pv.itens.length)} ${pv.tipo === 'metrica' ? 'linhas' : 'leads'}</button> <button class="btn ghost" data-a="pfCancelar">Cancelar</button></div></div>`) : ''}
+        <div style="margin-top:10px"><button class="btn pri" data-a="pfSalvar">${ico('check')}Salvar ${n0(pv.itens.length)} ${pv.tipo === 'toque' ? 'leads' : 'linhas'}</button> <button class="btn ghost" data-a="pfCancelar">Cancelar</button></div></div>`) : ''}
     </section>
+    ${ads.length ? `<section class="card dhx"><div class="card-h"><div><h3>Limpar antes de calcular</h3><span class="faint" style="font-size:12.5px">Marque os anúncios de teste interno: eles saem de todas as contas (não apaga nada)</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto">${ads.map((a) => `<label style="display:flex;gap:10px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" data-pfign="${esc(a)}" ${ignorados().has(a) && !S.pfDemo ? 'checked' : ''} ${S.pfDemo ? 'disabled' : ''}> ${esc(a)}${ignorados().has(a) ? ' ' + chip('neu', 'fora das contas') : ''}</label>`).join('')}</div>
+      <span class="faint" style="font-size:12px;display:block;margin-top:8px">Lead sem contato (não deixou telefone) já fica de fora sozinho.</span></section>` : ''}
     <section class="card dhx"><div class="card-h"><div><h3>Registrar um lead</h3><span class="faint" style="font-size:12.5px">Quando a pessoa chega pelo WhatsApp e diz o código do anúncio (ou volta por outro anúncio)</span></div></div>
       <div class="fields">
         <div class="field"><label for="pf-tn">Nome</label><input id="pf-tn" placeholder="Nome do cliente"></div>
@@ -663,6 +826,7 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
         <li><b>Colunas</b>Personalizar colunas e marque: Valor usado, Impressões, Alcance, Cliques no link, Leads (ou Conversas por mensagem iniciadas), Reproduções de vídeo de 3 segundos e ThruPlays.</li>
         <li><b>Detalhamento por dia</b>Detalhamento > Por tempo > Dia. Sem isso não dá para ver tendência.</li>
         <li><b>Exportar</b>Relatórios > Exportar dados da tabela > CSV. Suba o arquivo aqui. Faça isso 1 vez por semana.</li>
+        <li><b>Quebras (arquivos separados)</b>Repita com Detalhamento > Por entrega > Plataforma e posicionamento, e depois com Região. Cada um vira uma tabela em Anúncios e atribuição.</li>
       </ol></section>`;
   };
   document.addEventListener('change', (e) => {
@@ -670,13 +834,19 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
     const fr = new FileReader(); fr.onload = () => { const ta = document.getElementById('pf-txt'); if (ta) ta.value = String(fr.result || ''); S.pfPrev = analisarImport(String(fr.result || '')); S.pfTxt = String(fr.result || ''); render(); };
     fr.readAsText(t.files[0], 'utf-8');
   });
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-pfign') || !pode() || S.pfDemo) return;
+    const ig = new Set(((DHX.performance.cfg || {}).ignorar) || []), n = t.getAttribute('data-pfign');
+    t.checked ? ig.add(n) : ig.delete(n);
+    dhxSalvar('performance', 'cfg', { ...(DHX.performance.cfg || {}), tipo: 'cfg', ignorar: [...ig].sort() }); render();
+  });
   ACT.pfLer = () => { const t = ($('#pf-txt') || {}).value || ''; S.pfTxt = t; S.pfPrev = analisarImport(t); render(); };
   ACT.pfCancelar = () => { S.pfPrev = null; S.pfTxt = ''; render(); };
   ACT.pfSalvar = () => {
     const pv = S.pfPrev; if (!pode() || !pv || !pv.itens) return;
     const agora = new Date().toISOString(), por = (A || {}).nome || '';
     pv.itens.forEach(([id, x]) => dhxSalvar('performance', id, { ...x, importadoEm: agora, por }));
-    S.pfPrev = null; S.pfTxt = ''; render(); toast(`${n0(pv.itens.length)} ${pv.tipo === 'metrica' ? 'linhas salvas' : 'leads salvos'}.`);
+    S.pfPrev = null; S.pfTxt = ''; render(); toast(`${n0(pv.itens.length)} ${pv.tipo === 'toque' ? 'leads salvos' : 'linhas salvas'}.`);
   };
   ACT.pfToque = () => {
     if (!pode()) return;
@@ -684,6 +854,39 @@ Regras: público local de estética automotiva (PPF, vitrificação, polimento),
     if (!anuncio || !chaveTel(tel, nome)) { toast('Preencha o WhatsApp (ou o nome) e o anúncio.', 'bad'); return; }
     dhxSalvar('performance', 'pt-' + hash(chaveTel(tel, nome) + '|' + anuncio + '|' + data), { tipo: 'toque', data, tel, nome, anuncio, por: (A || {}).nome || '', criadoEm: new Date().toISOString() });
     render(); toast('Lead registrado.');
+  };
+
+  // ======================= RELATÓRIOS =======================
+  const relHtml = (r, ant) => `<article class="pf-achado" style="grid-template-columns:minmax(0,1fr)"><div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h4 style="margin:0">${r.salvo ? 'Relatório de ' + fdate(r.data) : 'Leitura de agora (prévia)'}</h4><span class="faint" style="font-size:12.5px">${r.janela} dias · ${fdate(r.de)} a ${fdate(r.ate)}${r.por ? ' · por ' + esc(r.por) : ''}</span></div>
+      <p class="pf-veredito" style="margin:8px 0 10px">${esc(r.veredito)}</p>
+      <div class="kpis" style="margin-bottom:10px">${r.numeros.map(([n, v, d]) => `<div class="kpi"><span class="k">${n}</span><span class="v" style="font-size:22px">${v}</span><span class="d">${d ? d + ' contra o período anterior' : ''}</span></div>`).join('')}</div>
+      <dl><dt>Ações</dt><dd>${r.acoes.length ? `<ol style="margin:0;padding-left:18px">${r.acoes.map((a) => `<li>${esc(a.t)}${a.ok ? ' ' + chip('warn', 'precisa do seu OK') : ''}</li>`).join('')}</ol>` : 'Seguir o plano de 7 dias.'}</dd>
+        <dt>Ponto cego</dt><dd>${esc(r.cego)}${r.naoLido && r.naoLido.length ? `<br><span class="faint" style="font-size:12.5px">Também não lido: ${r.naoLido.map(esc).join(' ')}</span>` : ''}</dd>
+        ${ant ? `<dt>Desde o anterior</dt><dd>CPL ${fmt(ant.kpi.cpl)} → <b>${fmt(r.kpi.cpl)}</b> (${var_(div(r.kpi.cpl, ant.kpi.cpl) - 1)}) · leads ${n0(ant.kpi.leads)} → <b>${n0(r.kpi.leads)}</b> · vendas ${n0(ant.kpi.vendas)} → <b>${n0(r.kpi.vendas)}</b></dd>` : ''}</dl></div></article>`;
+  VIEWS.pfRelatorios = () => {
+    const Z = analisar(), cab = head('Relatórios', 'O formato do analista: veredito em uma ou duas frases, até 3 números, até 3 ações (marcando o que precisa do seu OK) e um ponto cego para medir na próxima leitura.', dir());
+    if (!Z.temDados) return cab + faixaDemo() + vazio('Aqui ficam os relatórios do dia, da semana e do mês, para comparar uma leitura com a outra.');
+    const ag = montarRelatorio(), salvos = Object.values(fonte()).filter((x) => x && x.tipo === 'relatorio').sort((a, b) => ((b.criadoEm || b.data) > (a.criadoEm || a.data) ? 1 : -1));
+    return cab + faixaDemo() + topo() + cedo() + `
+    <section class="card dhx"><div class="card-h"><div><h3>Leitura de agora</h3><span class="faint" style="font-size:12.5px">Com o período escolhido acima. Salve para comparar com a próxima.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-a="pfRelCopiar">${ico('doc')}Copiar texto</button>${pode() && !S.pfDemo ? `<button class="btn sm pri" data-a="pfRelSalvar">${ico('check')}Salvar relatório</button>` : ''}</div></div>
+      ${relHtml(ag, salvos[0])}</section>
+    <section class="card dhx"><div class="card-h"><div><h3>Cadência</h3></div></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quando</th><th>O que olhar</th><th>Janela</th></tr></thead><tbody>
+        <tr><td><b>Todo dia</b></td><td>Gasto, custo por lead e anomalia (pico ou queda). Não decide nada com 1 dia.</td><td>7 dias</td></tr>
+        <tr><td><b>Toda semana</b></td><td>Tendência, peças (gancho, corpo, CTA), público e posicionamento. Matar, guardar ou escalar.</td><td>14 dias</td></tr>
+        <tr><td><b>Todo mês</b></td><td>Funil inteiro: do anúncio à venda, custo por lead qualificado e ROAS.</td><td>30 dias</td></tr>
+        <tr><td><b>A cada 3 meses</b></td><td>Canal e verba: quanto vai para cada canal no próximo trimestre.</td><td>90 dias</td></tr>
+      </tbody></table></div></section>
+    <section class="card dhx"><div class="card-h"><div><h3>Relatórios salvos</h3></div></div>
+      ${salvos.length ? `<div class="pf-achados">${salvos.slice(0, 12).map((r, i) => relHtml({ ...r, salvo: true }, salvos[i + 1])).join('')}</div>` : '<div class="empty">Nenhum relatório salvo ainda.</div>'}</section>`;
+  };
+  const relTexto = (r) => `RELATÓRIO DE PERFORMANCE · ${fdate(r.data)} · ${r.janela} dias (${fdate(r.de)} a ${fdate(r.ate)})\n\nVeredito: ${r.veredito}\n\nNúmeros:\n${r.numeros.map(([n, v, d]) => `- ${n}: ${v}${d ? ' (' + d + ' contra o período anterior)' : ''}`).join('\n')}\n\nAções:\n${r.acoes.map((a, i) => `${i + 1}. ${a.t}${a.ok ? ' [precisa do seu OK]' : ''}`).join('\n') || '- Seguir o plano de 7 dias.'}\n\nPonto cego: ${r.cego}`;
+  ACT.pfRelSalvar = () => { if (!pode() || S.pfDemo) return; const r = montarRelatorio(); dhxSalvar('performance', 'rel-' + r.data + '-' + r.janela, { ...r, criadoEm: new Date().toISOString(), por: (A || {}).nome || '' }); render(); toast('Relatório salvo.'); };
+  ACT.pfRelCopiar = () => {
+    const t = relTexto(montarRelatorio());
+    dialogo(`<div class="dlg-h"><h3>Relatório em texto</h3><span class="faint" style="font-size:12.5px">Para mandar no WhatsApp ou no e-mail.</span></div><textarea id="pf-rel" class="pf-pre" readonly>${esc(t)}</textarea><div class="dlg-acts"><button class="btn ghost" data-a="dlgFechar">Fechar</button><button class="btn pri" data-a="pfCopiar" data-k="pf-rel">Copiar</button></div>`);
   };
 
   // ======================= COMO MONTAR =======================

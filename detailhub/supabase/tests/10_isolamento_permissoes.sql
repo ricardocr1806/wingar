@@ -306,6 +306,17 @@ reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set rol
 select teste.ok((select count(*) from public.registros where colecao = 'performance') = 0, 'outra empresa não vê a performance dos anúncios');
 reset role;
 
+-- ============ assistente do dono (só administrador)
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+insert into public.registros (empresa_id, colecao, id, dados) values (:'emp_a', 'assistente', 'sem-2026-12-14', '{"tipo":"semana","nota":7}');
+select teste.ok((select count(*) from public.registros where colecao = 'assistente') = 1, 'administrador guarda o relatório da semana');
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'assistente') = 0, 'vendedor não vê o relatório do dono');
+select teste.erro(format('insert into public.registros (empresa_id, colecao, id, dados) values (%L, %L, %L, %L)', :'emp_a', 'assistente', 'sem-x', '{}'), 'vendedor não grava no assistente');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.registros where colecao = 'assistente') = 0, 'outra empresa não vê o relatório do dono');
+reset role;
+
 -- ============ backup
 reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
 select teste.erro('select public.backup_completo()', 'usuário do sistema não consegue baixar a cópia do banco');

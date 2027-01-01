@@ -1,7 +1,8 @@
 import { APRESENTACAO, MODULOS } from '@/generated/apresentacao';
 
 // Módulos em teste: só as empresas listadas recebem (o script nem chega às outras).
-const MODULOS_DA_EMPRESA: Record<string, string[]> = { 'ricardo-teste': ['inteligencia', 'performance', 'assistente'] };
+const MODULOS_DA_EMPRESA: Record<string, string[]> = { 'ricardo-teste': ['inteligencia', 'performance', 'assistente', 'mensalidade'] };
+export const temModulo = (slug: string, m: string) => (MODULOS_DA_EMPRESA[slug] || []).includes(m);
 
 // Cada empresa abre o sistema com o próprio nome. A Wingard tem a versão dela (com o histórico);
 // toda empresa nova usa a versão padrão, sem dados de ninguém.

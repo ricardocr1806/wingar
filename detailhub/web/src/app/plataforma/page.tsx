@@ -19,7 +19,10 @@ const quando = (s: string | null) => {
 export default async function Painel({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
   const { erro, ok } = await searchParams;
   const { sb, user } = await usuarioAtual();
-  const { data: rows } = await sb.rpc('resumo_empresas');
+  const [{ data: rows }, { count: avisaram }] = await Promise.all([
+    sb.rpc('resumo_empresas'),
+    sb.from('mensalidade_pagamentos').select('empresa_id', { count: 'exact', head: true }).not('informado_em', 'is', null).is('confirmado_em', null),
+  ]);
   const L = (rows ?? []) as Linha[];
   const ativas = L.filter((e) => e.ativa).length;
   const usuarios = L.reduce((s, e) => s + Number(e.usuarios_ativos), 0);
@@ -32,6 +35,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <p className="muted">Todas as empresas que usam o DetailHub, num lugar só.</p></div>
         <a className="btn pri" href="#nova">+ Nova empresa</a></div>
       <Aviso erro={erro} ok={ok} />
+      {!!avisaram && <p className="msg ok" role="status">{avisaram === 1 ? '1 empresa avisou' : `${avisaram} empresas avisaram`} que pagou a mensalidade. <Link href="/plataforma/mensalidades#confirmar">Conferir e confirmar</Link></p>}
 
       <div className="kpis">
         <div className="kpi destaque"><span>Empresas ativas</span><b>{ativas}</b><small>{L.length - ativas ? `${L.length - ativas} desativada${L.length - ativas === 1 ? '' : 's'}` : 'nenhuma desativada'}</small></div>

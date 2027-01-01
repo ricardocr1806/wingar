@@ -317,6 +317,33 @@ reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set rol
 select teste.ok((select count(*) from public.registros where colecao = 'assistente') = 0, 'outra empresa não vê o relatório do dono');
 reset role;
 
+-- ============ mensalidade da plataforma
+reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
+select teste.erro(format('insert into public.mensalidades (empresa_id, ativa, valor) values (%L, true, 1)', :'emp_a'), 'empresa não cria a própria mensalidade');
+reset role; select set_config('request.jwt.claim.sub', :'dono', false); set role authenticated;
+insert into public.mensalidades (empresa_id, ativa, valor, dia, inicio) values (:'emp_a', true, 397, 10, '2026-01');
+insert into public.plataforma_pix (chave, nome, cidade) values ('chave@teste', 'Recebedor', 'Cidade');
+reset role; select set_config('request.jwt.claim.sub', :'fin_a', false); set role authenticated;
+select teste.ok((select valor from public.mensalidades where empresa_id = :'emp_a') = 397, 'financeiro vê o valor da mensalidade');
+select teste.ok((select chave from public.plataforma_pix) = 'chave@teste', 'financeiro vê a chave Pix para pagar');
+select teste.ok(teste.linhas(format('update public.mensalidades set valor = 1 where empresa_id = %L', :'emp_a')) = 0, 'financeiro não muda o valor');
+select teste.ok((select valor from public.mensalidades where empresa_id = :'emp_a') = 397, 'valor continua o mesmo');
+select public.informar_mensalidade(:'emp_a', to_char(now(), 'YYYY-MM'));
+select teste.ok((select informado_em is not null and confirmado_em is null from public.mensalidade_pagamentos where empresa_id = :'emp_a'), 'financeiro avisou que pagou (falta o dono confirmar)');
+select teste.ok(teste.linhas(format('update public.mensalidade_pagamentos set confirmado_em = now() where empresa_id = %L', :'emp_a')) = 0
+  and (select confirmado_em is null from public.mensalidade_pagamentos where empresa_id = :'emp_a'), 'financeiro não confirma o próprio pagamento');
+select teste.erro(format('select public.informar_mensalidade(%L, %L)', :'emp_a', '2020-01'), 'não informa mês antes do início');
+reset role; select set_config('request.jwt.claim.sub', :'vend_a', false); set role authenticated;
+select teste.ok((select count(*) from public.mensalidades) = 0 and (select count(*) from public.plataforma_pix) = 0, 'vendedor não vê a mensalidade nem o Pix');
+select teste.erro(format('select public.informar_mensalidade(%L, %L)', :'emp_a', to_char(now(), 'YYYY-MM')), 'vendedor não informa pagamento');
+reset role; select set_config('request.jwt.claim.sub', :'adm_b', false); set role authenticated;
+select teste.ok((select count(*) from public.mensalidades) = 0 and (select count(*) from public.mensalidade_pagamentos) = 0, 'outra empresa não vê a mensalidade da Wingard');
+select teste.erro(format('select public.informar_mensalidade(%L, %L)', :'emp_a', to_char(now(), 'YYYY-MM')), 'outra empresa não informa pagamento da Wingard');
+reset role; select set_config('request.jwt.claim.sub', :'dono', false); set role authenticated;
+update public.mensalidade_pagamentos set confirmado_em = now() where empresa_id = :'emp_a';
+select teste.ok((select confirmado_em is not null from public.mensalidade_pagamentos where empresa_id = :'emp_a'), 'dono confirmou o recebimento');
+reset role;
+
 -- ============ backup
 reset role; select set_config('request.jwt.claim.sub', :'adm_a', false); set role authenticated;
 select teste.erro('select public.backup_completo()', 'usuário do sistema não consegue baixar a cópia do banco');
